@@ -26,14 +26,14 @@ def check(cond, msg):
         failures.append(msg)
 
 
-def start_editor(ctx, page):
+def start_editor(ctx, page, url=URL):
     sw = ctx.service_workers[0] if ctx.service_workers else ctx.wait_for_event("serviceworker")
     sw.evaluate(
         """async (url) => {
             const [tab] = await chrome.tabs.query({ url });
             await startEditor(tab.id);
         }""",
-        URL,
+        url,
     )
     wait_rendered(page)
 
@@ -98,6 +98,50 @@ def first_text(page, n):
                  .querySelector('.pagedjs_page_content').innerText.trim().slice(0, 40)""",
         n,
     )
+
+
+def page_fill(page):
+    """Per page: bottom of the last text line in % of the content area."""
+    return page.evaluate(
+        """() => [...document.querySelectorAll('.pm-root .pagedjs_page')].map(p => {
+            const ar = p.querySelector('.pagedjs_area').getBoundingClientRect();
+            const w = document.createTreeWalker(p.querySelector('.pagedjs_page_content'), NodeFilter.SHOW_TEXT);
+            let bottom = 0;
+            while (w.nextNode()) {
+                if (!w.currentNode.nodeValue.trim()) continue;
+                const r = document.createRange(); r.selectNodeContents(w.currentNode);
+                for (const x of r.getClientRects()) if (x.height > 0) bottom = Math.max(bottom, x.bottom);
+            }
+            return Math.round(100 * (bottom - ar.top) / ar.height);
+        })"""
+    )
+
+
+def test_builder(ctx):
+    """Page-builder layout: flex wrappers, big bottom padding, fixed button."""
+    url = "http://localhost:8000/builder.html"
+    page = ctx.new_page()
+    page.goto(url)
+    start_editor(ctx, page, url)
+    fill = page_fill(page)
+    check(len(fill) >= 3 and all(f >= 85 for f in fill[:-2]), f"builder: pages filled (% of area): {fill}")
+    page1 = page.evaluate("document.querySelector('.pm-root .pagedjs_page .pagedjs_page_content').innerText")
+    check("Teamleitung" in page1 and "Absatz 2." in page1,
+          f"builder: text in the flex wrapper starts on page 1 under the title, page 2 continues: {first_text(page, 2)!r}")
+    bar = page.evaluate("(() => { const b = document.querySelector('.pm-root .bar'); return [getComputedStyle(b).display, b.hasAttribute('data-margo-block')]; })()")
+    check(bar == ["flex", False], f"builder: short flex row keeps its layout: {bar}")
+    check(page.locator(".pm-root .fab").count() == 0, "builder: fixed button left out by default")
+    page.locator("#print-fixed").check()
+    wait_rendered(page)
+    n = len(page_fill(page))
+    fabs = page.evaluate("""() => [...document.querySelectorAll('.pm-root .pagedjs_page')].map(p => {
+        const a = p.querySelector('.pagedjs_area').getBoundingClientRect();
+        return [...p.querySelectorAll('.fab')].map(f => { const r = f.getBoundingClientRect();
+            return r.left >= a.left - 1 && r.bottom <= a.bottom + 1 && r.bottom > a.bottom - 100; }); })""")
+    check(len(fabs) == n and all(f == [True] for f in fabs), f"builder: fixed button once per page, bottom left in the area: {fabs}")
+    page.locator("#print-fixed").uncheck()
+    wait_rendered(page)
+    page.close()
 
 
 def main():
@@ -223,6 +267,8 @@ def main():
         check(55 < top_mm < 70, f"first line of PDF page 2 starts {top_mm:.1f} mm from the top")
         check("Navigation" not in pdf.pages[0].extract_text(), "UI and print-hidden nav not printed")
         check("Seite 1" not in pdf.pages[0].extract_text(), "page labels not printed")
+
+        test_builder(ctx)
 
         # State survives a reload.
         page.reload()

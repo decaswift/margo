@@ -26,6 +26,7 @@ Nach einem `git pull` auf `chrome://extensions` bei der Erweiterung auf ↻ klic
    - „Standard“ nimmt die eigenen Ränder der Seite zurück.
    - „Ab hier für alle“ gibt allen folgenden Seiten dieselben Ränder.
 6. **Alle Seiten:** Die zweite Zeile enthält die Standardränder, das Papierformat (A4, A5, A3, Letter, Legal) und „Quer“. „Eigene Ränder löschen“ nimmt alle Einzelwerte zurück.
+   - **Fixierte Elemente:** Knöpfe und Leisten mit `position: fixed` (Cookie-, Chat- oder Barrierefreiheits-Knöpfe) lässt Margo beim Drucken weg. Mit dem Haken stehen sie wie in Chromes eigenem Druck auf jeder Seite, an ihrer Stelle im Satzspiegel.
 7. **Drucken …** öffnet Chromes Druckdialog. Dort einstellen:
    - Ränder **„Standard“** (die Ränder stecken schon in den Seiten)
    - Skalierung **100 %**
@@ -50,6 +51,10 @@ Die Einstellungen werden samt Modus je Adresse gespeichert (`chrome.storage.loca
   - Der Editor wertet die `@media`-Regeln aus, wie Chrome es beim Drucken täte: Medientyp `print`, Breite des Satzspiegels. Er prüft das in einem unsichtbaren iframe in dieser Größe. Paged.js würde sonst alle `@media`-Regeln außer `print` verwerfen, und Seiten mit `min-width`-Regeln kämen in ihrer Handy-Ansicht.
   - Er hängt `@page { size; margin }` an, im Modus Individual dazu je Seite `@page :nth(n) { margin }`.
   - Er lässt Paged.js in einen unsichtbaren Container umbrechen und tauscht ihn erst danach gegen die alte Vorschau. So springt nichts. Vorher meldet er die Größenbeobachter der alten Seiten ab; die neuen Stile verändern auch die alten Seiten, und deren Nachumbruch scheiterte sonst an Inhalt, den es nicht mehr gibt.
+- **Seitenbaukästen** (Elementor, JetEngine u. a.) brauchen Anpassungen an der Kopie, sonst hält Paged.js lange Texte als einen Block zusammen und lässt Seiten halb leer. Gefunden am 02.12.2026 an einer Stellenanzeige:
+  - Ein Element einer Flexbox oder eines Grids verschiebt Paged.js nur als Ganzes, teilen kann es dieses Element nicht. Ist ein Element höher als 150 px und hat der Container nur dieses eine Element oder ordnet er seine Elemente untereinander an (spaltenweise Flexbox), wird der Container ein normaler Block; `gap` und Zentrierung bleiben als Abstände erhalten. Kürzere Container (Kopfzeilen, Menüs) behalten ihr Layout.
+  - Den unteren Innenabstand eines Containers (dort 225 px) rechnet Paged.js auf jeder Seite mit, über die der Container reicht. Ab 24 px wird er deshalb zu einem leeren Block am Ende des Containers.
+  - Elemente mit `position: fixed` setzt Paged.js ohne Bezugsrahmen auf jede Seite, sie landen in der linken oberen Ecke. Margo lässt sie weg oder setzt sie (Haken „Fixierte Elemente“) in den Satzspiegel jeder Seite.
 - **Zwei Fehler in Paged.js 0.4.3** umgeht `editor.js`, ohne `vendor/paged.js` zu ändern:
   - Selektoren wie `tr:nth-of-type(2n+1)` löschte Paged.js doppelt und brach ab.
   - Verschachteltes `@media` in CSS-Nesting ließ Paged.js abstürzen.
@@ -76,6 +81,7 @@ tests/run.sh        # braucht Docker; auf dem gang-hub: DOCKER_CONTEXT=rootless 
 Der Test läuft im Playwright-Image `mcr.microsoft.com/playwright/python:v1.57.0-noble` mit Chromium. Er lädt die Erweiterung, öffnet `tests/site/fixture.html` (dazu ein zweiter Server für ein Stylesheet fremder Herkunft) und startet den Editor über dieselbe Funktion wie der Klick auf das Symbol. Danach:
 
 - zieht er den oberen Rand von Seite 2 um 40 mm und prüft den Umbruch, die Leiste und das gespeicherte Ergebnis nach dem Neuladen;
+- öffnet er `tests/site/builder.html` (Aufbau wie ein Seitenbaukasten) und prüft, dass die Seiten gefüllt sind, der Text im Flex-Container umbricht, die Kopfzeile ihr Layout behält und der fixierte Knopf nur mit Haken erscheint, dann einmal je Seite unten links;
 - zieht er mit Shift (gedrückt nach der Maustaste) und ohne, wechselt zu Fixed, zieht dort an Seite 3 und prüft alle Seiten, wechselt zurück zu Individual und prüft, dass die Einzelwerte wieder gelten;
 - druckt er per `page.pdf()` und vergleicht Seitenzahl, Format und die Lage der ersten Zeile.
 

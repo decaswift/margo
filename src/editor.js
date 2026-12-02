@@ -27,6 +27,7 @@
     // "individual": every page has its own margins (`pages`);
     // "fixed": all pages use `defaults`, `pages` is kept but not applied.
     mode: "individual",
+    printFixed: false, // print elements with position: fixed (on every page)
     defaults: { top: 15, right: 15, bottom: 15, left: 15 },
     pages: {}, // page number -> {top, right, bottom, left} in mm
   };
@@ -71,11 +72,93 @@
     };
     Handler.prototype.getMediaName.margoPatched = true;
   }
+  // Paged.js puts a copy of every `position: fixed` element (cookie, chat or
+  // accessibility buttons) into the grid of each page box without a
+  // containing block, so they pile up in the top left corner. Leave them out
+  // unless wanted; then place them in the content area of each page, like
+  // Chrome's own print, which positions them relative to the printable area.
+  for (const Handler of Paged.registeredHandlers) {
+    if (Handler.name !== "PositionFixed" || Handler.prototype.afterPageLayout.margoPatched) continue;
+    Handler.prototype.afterPageLayout = function (pageElement) {
+      if (!state.printFixed) return;
+      const area = pageElement.querySelector(".pagedjs_area");
+      for (const el of this.fixedElements) area.insertAdjacentElement("afterbegin", el.cloneNode(true));
+    };
+    Handler.prototype.afterPageLayout.margoPatched = true;
+  }
 
   // ---------- snapshot of the page ----------
 
+  // Paged.js moves a flex or grid item to the next page as a whole; it can
+  // break between items of a column flexbox, but never inside an item. Page
+  // builders (Elementor, JetEngine) wrap whole texts in such items, so a long
+  // text jumps to the next page as one block and leaves the page half empty.
+  // Where the flexbox or grid adds no layout of its own, it becomes a block
+  // in the copy (inline style, so the page's CSS cannot undo it):
+  //  - a flexbox or grid whose single item is taller than TALL_ITEM_PX;
+  //  - a column flexbox with an item taller than TALL_ITEM_PX; its gap
+  //    becomes a top margin and align-items is kept with auto margins.
+  // Shorter items fit on a page anyway and keep their layout.
+  const TALL_ITEM_PX = 150;
+  // A container's bottom padding belongs after its last line only (Chrome
+  // prints it there), but Paged.js keeps it below the content on every page
+  // the container spans, so a section with 225px padding leaves a quarter of
+  // each page empty. A larger bottom padding becomes an empty block at the
+  // end of the container, which Paged.js places like any content.
+  const SPACER_MIN_PX = 24;
+
+  function markUnsplittableWrappers(live, copy) {
+    const liveAll = [...live.querySelectorAll("*")];
+    const copyAll = [...copy.querySelectorAll("*")];
+    const index = new Map(liveAll.map((el, i) => [el, i]));
+    const converted = new Set();
+    liveAll.forEach((el, i) => {
+      const cs = getComputedStyle(el);
+      const flex = cs.display === "flex";
+      if (!flex && cs.display !== "grid") return;
+      const items = [...el.children].filter((k) => {
+        const c = getComputedStyle(k);
+        return c.display !== "none" && c.position !== "absolute" && c.position !== "fixed";
+      });
+      const column = flex && cs.flexDirection === "column" && cs.flexWrap === "nowrap";
+      // Short items fit on a page anyway; leave their layout alone.
+      const tall = items.some((k) => k.getBoundingClientRect().height > TALL_ITEM_PX);
+      if (!tall || (items.length !== 1 && !column)) return;
+      const target = copyAll[i];
+      if (!target) return;
+      converted.add(el);
+      target.setAttribute("data-margo-block", "");
+      target.style.setProperty("display", "block", "important");
+      if (!column) return;
+      const gap = parseFloat(cs.rowGap) || 0;
+      items.forEach((item, n) => {
+        const copyItem = copyAll[index.get(item)];
+        if (!copyItem) return;
+        if (n > 0 && gap) copyItem.style.setProperty("margin-top", `${gap}px`);
+        if (["center", "end", "flex-end"].includes(cs.alignItems) && getComputedStyle(item).alignSelf === "auto") {
+          copyItem.style.setProperty("width", "fit-content");
+          copyItem.style.setProperty("margin-left", cs.alignItems === "center" ? "auto" : "auto");
+          copyItem.style.setProperty("margin-right", cs.alignItems === "center" ? "auto" : "0");
+        }
+      });
+    });
+    liveAll.forEach((el, i) => {
+      const cs = getComputedStyle(el);
+      const padding = parseFloat(cs.paddingBottom) || 0;
+      if (padding < SPACER_MIN_PX || !(cs.display === "block" || converted.has(el))) return;
+      const target = copyAll[i];
+      if (!target) return;
+      target.style.setProperty("padding-bottom", "0", "important");
+      const spacer = document.createElement("div");
+      spacer.setAttribute("data-margo-spacer", "");
+      spacer.style.cssText = `display:block;height:${padding}px;margin:0;padding:0;border:0`;
+      target.appendChild(spacer);
+    });
+  }
+
   function snapshotBody() {
     const clone = document.body.cloneNode(true);
+    markUnsplittableWrappers(document.body, clone);
     // Carry over live state that cloneNode does not copy.
     const live = document.body.querySelectorAll("input, textarea, select, canvas");
     const copies = clone.querySelectorAll("input, textarea, select, canvas");
@@ -500,6 +583,7 @@
   .pm-root .pagedjs_page { background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.45); position: relative; flex: none; }
   .pm-root.pm-rendering { position: absolute; top: 0; left: 0; right: 0; visibility: hidden; pointer-events: none; }
 }
+.pm-root .pagedjs_area { position: relative; }
 .pm-overlay { position: absolute; inset: 0; z-index: 2147483000; }
 .pm-overlay.pm-selected { outline: 3px solid #1a73e8; }
 .pm-box { position: absolute; outline: 1px dashed rgba(26,115,232,.8); pointer-events: none; }
@@ -555,6 +639,7 @@
     <span class="grp" id="def-inputs"></span>
     <select id="size" title="Papierformat"></select>
     <label class="grp"><input type="checkbox" id="landscape"> Quer</label>
+    <label class="grp" title="Elemente mit position: fixed, z. B. Cookie-, Chat- oder Barrierefreiheits-Knöpfe, auf jeder Seite mitdrucken"><input type="checkbox" id="print-fixed"> Fixierte Elemente</label>
     <button id="all-reset">Eigene Ränder löschen</button>
     <span class="grp end">
       <button class="primary" id="print">Drucken …</button>
@@ -618,6 +703,7 @@
     for (const name of Object.keys(SIZES)) $("size").add(new Option(name, name));
     $("size").addEventListener("change", (e) => { state.size = e.target.value; saveState(); scheduleRender(); });
     $("landscape").addEventListener("change", (e) => { state.landscape = e.target.checked; saveState(); scheduleRender(); });
+    $("print-fixed").addEventListener("change", (e) => { state.printFixed = e.target.checked; saveState(); scheduleRender(); });
     $("sel-reset").addEventListener("click", () => {
       delete state.pages[selected];
       saveState();
@@ -668,6 +754,7 @@
     for (const side of SIDES) ui.def[side].value = state.defaults[side];
     ui.$("size").value = state.size;
     ui.$("landscape").checked = state.landscape;
+    ui.$("print-fixed").checked = state.printFixed;
   }
 
   function setStatus(text) {
