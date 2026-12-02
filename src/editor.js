@@ -24,6 +24,9 @@
   const state = {
     size: "A4",
     landscape: false,
+    // "individual": every page has its own margins (`pages`);
+    // "fixed": all pages use `defaults`, `pages` is kept but not applied.
+    mode: "individual",
     defaults: { top: 15, right: 15, bottom: 15, left: 15 },
     pages: {}, // page number -> {top, right, bottom, left} in mm
   };
@@ -32,6 +35,7 @@
   let contentHtml = ""; // snapshot of <body>
   let root = null; // container of the current pagination
   let renderNodes = []; // <style> elements Paged.js added for `root`
+  let previewer = null; // Paged.js run that produced `root`
   let measured = []; // per page: margins in mm as rendered
   let rendering = false;
   let pending = false;
@@ -254,8 +258,23 @@
   function marginCss() {
     const [w, h] = pageSizeMm();
     let css = `@page { size: ${w}mm ${h}mm; ${marginDecl(state.defaults)} }\n`;
-    for (const [n, m] of Object.entries(state.pages)) css += `@page :nth(${n}) { ${marginDecl(m)} }\n`;
+    if (state.mode === "individual") {
+      for (const [n, m] of Object.entries(state.pages)) css += `@page :nth(${n}) { ${marginDecl(m)} }\n`;
+    }
     return css;
+  }
+
+  const individual = () => state.mode === "individual";
+  const hasOwnMargins = (n) => individual() && n in state.pages;
+
+  // Margins of page n changed from `before` to `after` (drag or input).
+  function commitMargins(n, before, after) {
+    if (individual()) { setPageMargins(n, after); return; }
+    const defaults = { ...state.defaults };
+    for (const side of SIDES) if (after[side] !== before[side]) defaults[side] = after[side];
+    state.defaults = defaults;
+    saveState();
+    scheduleRender();
   }
 
   function setPageMargins(n, m) {
@@ -293,6 +312,10 @@
     pending = false;
     setStatus("Umbruch läuft …");
     const anchor = captureAnchor();
+    // The pages of the last run watch their size and re-flow on change. The
+    // styles of the new run resize them too, and their re-flow then fails on
+    // content that is gone ("reading 'getAttribute'"). Stop watching.
+    previewer?.chunker.pages.forEach((p) => p.removeListeners());
 
     // Paginate into a hidden container so the old pages stay visible.
     const next = document.createElement("div");
@@ -302,10 +325,10 @@
     const template = document.createElement("template");
     template.innerHTML = contentHtml;
 
-    const previewer = new Paged.Previewer();
-    previewer.on("page", (page) => setStatus(`Umbruch läuft … Seite ${page.position + 1}`));
+    const run = new Paged.Previewer();
+    run.on("page", (page) => setStatus(`Umbruch läuft … Seite ${page.position + 1}`));
     try {
-      await previewer.preview(
+      await run.preview(
         template.content,
         [...printStyles(), { [location.href]: marginCss() }],
         next,
@@ -321,6 +344,7 @@
     renderNodes = [...document.head.children].filter((n) => !headBefore.has(n));
     root?.remove();
     root = next;
+    previewer = run;
     root.classList.remove("pm-rendering");
 
     const pages = pageElements();
@@ -333,7 +357,9 @@
     }
     updateToolbar();
     const custom = Object.keys(state.pages).length;
-    setStatus(`${pages.length} Seiten` + (custom ? `, ${custom} mit eigenen Rändern` : ""));
+    setStatus(`${pages.length} Seiten` + (!custom ? "" : individual()
+      ? `, ${custom} mit eigenen Rändern`
+      : `; eigene Ränder von ${custom} ${custom === 1 ? "Seite" : "Seiten"} ruhen`));
     rendering = false;
     if (pending) scheduleRender();
   }
@@ -356,7 +382,7 @@
     overlay.className = "pm-overlay";
     overlay.dataset.page = String(n);
     overlay.classList.toggle("pm-selected", n === selected);
-    overlay.classList.toggle("pm-custom", n in state.pages);
+    overlay.classList.toggle("pm-custom", hasOwnMargins(n));
 
     const box = document.createElement("div");
     box.className = "pm-box";
@@ -364,7 +390,7 @@
 
     const label = document.createElement("div");
     label.className = "pm-label";
-    label.textContent = `Seite ${n}` + (n in state.pages ? " · eigene Ränder" : "");
+    label.textContent = `Seite ${n}` + (hasOwnMargins(n) ? " · eigene Ränder" : "");
     overlay.appendChild(label);
 
     const tip = document.createElement("div");
@@ -376,10 +402,11 @@
     for (const side of SIDES) {
       const handle = document.createElement("div");
       handle.className = `pm-handle pm-${side}`;
-      handle.title = `${LABELS[side]}: ziehen; Doppelklick setzt den Standard`;
+      handle.title = `${LABELS[side]}: ziehen, mit Shift symmetrisch` +
+        (individual() ? "; Doppelklick setzt den Standard" : "");
       handle.addEventListener("pointerdown", (ev) => startDrag(ev, n, side, overlay, margins));
       handle.addEventListener("dblclick", () => {
-        setPageMargins(n, { ...margins, [side]: state.defaults[side] });
+        if (individual()) setPageMargins(n, { ...margins, [side]: state.defaults[side] });
       });
       box.appendChild(handle);
     }
@@ -401,42 +428,54 @@
     const handle = ev.currentTarget;
     const box = overlay.querySelector(".pm-box");
     const tip = overlay.querySelector(".pm-tip");
+    const opposite = OPPOSITE[side];
     const m = { ...start };
+    let last = { clientX: ev.clientX, clientY: ev.clientY, shiftKey: ev.shiftKey };
     handle.setPointerCapture(ev.pointerId);
     overlay.classList.add("pm-dragging");
 
-    const move = (e) => {
+    // With Shift held, the opposite margin follows (symmetric change).
+    const update = (e) => {
+      last = { clientX: e.clientX, clientY: e.clientY, shiftKey: e.shiftKey };
       const r = overlay.getBoundingClientRect();
       const raw = {
         top: e.clientY - r.top, bottom: r.bottom - e.clientY,
         left: e.clientX - r.left, right: r.right - e.clientX,
       }[side] / MM;
       const span = (side === "top" || side === "bottom" ? r.height : r.width) / MM;
-      m[side] = Math.max(0, Math.min(round(raw), span - m[OPPOSITE[side]] - MIN_CONTENT_MM));
+      const max = e.shiftKey ? (span - MIN_CONTENT_MM) / 2 : span - start[opposite] - MIN_CONTENT_MM;
+      m[side] = Math.max(0, Math.min(round(raw), Math.floor(max * 2) / 2));
+      m[opposite] = e.shiftKey ? m[side] : start[opposite];
       placeBox(box, m);
-      tip.textContent = `${LABELS[side]}: ${m[side].toLocaleString("de-DE")} mm`;
+      const value = `${m[side].toLocaleString("de-DE")} mm`;
+      tip.textContent = e.shiftKey ? `${LABELS[side]} = ${LABELS[opposite]}: ${value}` : `${LABELS[side]}: ${value}`;
       tip.style.left = e.clientX - r.left + 14 + "px";
       tip.style.top = e.clientY - r.top + 14 + "px";
       tip.style.display = "block";
       showSelectedValues(m);
     };
     const finish = (commit) => {
-      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointermove", update);
       handle.removeEventListener("pointerup", up);
       handle.removeEventListener("pointercancel", cancel);
-      window.removeEventListener("keydown", esc, true);
+      window.removeEventListener("keydown", key, true);
+      window.removeEventListener("keyup", key, true);
       overlay.classList.remove("pm-dragging");
       tip.style.display = "none";
-      if (commit && !sameMargins(m, start)) setPageMargins(n, m);
+      if (commit && !sameMargins(m, start)) commitMargins(n, start, m);
       else { placeBox(box, start); showSelectedValues(start); }
     };
-    const up = () => finish(true);
+    const up = (e) => { update(e); finish(true); };
     const cancel = () => finish(false);
-    const esc = (e) => { if (e.key === "Escape") { e.stopPropagation(); finish(false); } };
-    handle.addEventListener("pointermove", move);
+    const key = (e) => {
+      if (e.key === "Escape" && e.type === "keydown") { e.stopPropagation(); finish(false); }
+      else if (e.key === "Shift") update({ ...last, shiftKey: e.type === "keydown" });
+    };
+    handle.addEventListener("pointermove", update);
     handle.addEventListener("pointerup", up);
     handle.addEventListener("pointercancel", cancel);
-    window.addEventListener("keydown", esc, true);
+    window.addEventListener("keydown", key, true);
+    window.addEventListener("keyup", key, true);
   }
 
   function selectPage(n) {
@@ -483,6 +522,7 @@
   const TOOLBAR_HTML = `
 <style>
   :host { all: initial; }
+  [hidden] { display: none !important; }
   .bar { position: fixed; top: 0; left: 0; right: 0; z-index: 2147483647; background: #fff; color: #202124;
     font: 13px/1.3 system-ui, sans-serif; box-shadow: 0 1px 6px rgba(0,0,0,.35); padding: 8px 12px;
     display: flex; flex-direction: column; gap: 6px; }
@@ -496,17 +536,19 @@
   .status { color: #202124; }
   .hint { color: #5f6368; }
   .custom { color: #e37400; }
+  .mode { border: 1px solid #dadce0; border-radius: 4px; padding: 2px 8px; gap: 10px; }
+  .mode label { display: inline-flex; align-items: center; gap: 3px; }
 </style>
 <div class="bar">
   <div class="row">
+    <span class="grp mode" title="Fixed: ein Rand für alle Seiten, wie Chromes Druckdialog. Individual: jede Seite einzeln; die Einzelwerte bleiben beim Wechsel zu Fixed erhalten.">
+      <label><input type="radio" name="mode" value="fixed" id="mode-fixed"> Fixed</label>
+      <label><input type="radio" name="mode" value="individual" id="mode-individual"> Individual</label>
+    </span>
     <b class="title" id="sel-title"></b>
     <span class="grp" id="sel-inputs"></span>
     <button id="sel-reset">Standard</button>
     <button id="sel-follow">Ab hier für alle</button>
-    <span class="grp end">
-      <button class="primary" id="print">Drucken …</button>
-      <button id="close">Schließen</button>
-    </span>
   </div>
   <div class="row">
     <b class="title">Alle Seiten (mm):</b>
@@ -514,9 +556,13 @@
     <select id="size" title="Papierformat"></select>
     <label class="grp"><input type="checkbox" id="landscape"> Quer</label>
     <button id="all-reset">Eigene Ränder löschen</button>
+    <span class="grp end">
+      <button class="primary" id="print">Drucken …</button>
+      <button id="close">Schließen</button>
+    </span>
   </div>
   <div class="row hint">
-    <span>Gestrichelte Linien ziehen (Esc bricht ab, Doppelklick = Standard). Druckdialog: Ränder „Standard“, Skalierung 100&nbsp;%.</span>
+    <span>Linien ziehen · Shift: symmetrisch · Esc: abbrechen · Doppelklick: Standard · Druckdialog: Ränder „Standard“, 100&nbsp;%</span>
     <span class="status" id="status"></span>
   </div>
 </div>`;
@@ -559,7 +605,7 @@
       const v = Number(input.value);
       const m = { ...(measured[selected - 1] ?? state.defaults) };
       if (!Number.isFinite(v) || v < 0) { input.value = m[side]; return; }
-      setPageMargins(selected, { ...m, [side]: round(v) });
+      commitMargins(selected, m, { ...m, [side]: round(v) });
     });
     ui.def = numberInputs($("def-inputs"), "def", (side, input) => {
       const v = Number(input.value);
@@ -589,6 +635,13 @@
       saveState();
       scheduleRender();
     });
+    for (const mode of ["fixed", "individual"]) {
+      $(`mode-${mode}`).addEventListener("change", () => {
+        state.mode = mode;
+        saveState();
+        scheduleRender();
+      });
+    }
     $("print").addEventListener("click", () => window.print());
     $("close").addEventListener("click", () => location.reload());
 
@@ -603,12 +656,15 @@
   }
 
   function updateToolbar() {
-    const custom = selected in state.pages;
+    const custom = hasOwnMargins(selected);
     const title = ui.$("sel-title");
     title.textContent = `Seite ${selected} von ${measured.length} (mm):`;
     title.classList.toggle("custom", custom);
     showSelectedValues(measured[selected - 1] ?? state.defaults);
     ui.$("sel-reset").disabled = !custom;
+    // In Fixed mode the second row ("Alle Seiten") is the only place for values.
+    for (const id of ["sel-title", "sel-inputs", "sel-reset", "sel-follow"]) ui.$(id).hidden = !individual();
+    ui.$(`mode-${state.mode}`).checked = true;
     for (const side of SIDES) ui.def[side].value = state.defaults[side];
     ui.$("size").value = state.size;
     ui.$("landscape").checked = state.landscape;
