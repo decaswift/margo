@@ -30,6 +30,8 @@
     printFixed: false, // print elements with position: fixed (on every page)
     defaults: { top: 15, right: 15, bottom: 15, left: 15 },
     pages: {}, // page number -> {top, right, bottom, left} in mm
+    // Coupled opposite margins: changing one sets the other (Shift inverts).
+    link: { tb: false, lr: false },
   };
   let selected = 1;
   let styles = []; // [{href, text}] of the page's CSS, document order
@@ -350,8 +352,11 @@
   const individual = () => state.mode === "individual";
   const hasOwnMargins = (n) => individual() && n in state.pages;
 
+  const linked = (side) => (side === "top" || side === "bottom" ? state.link.tb : state.link.lr);
+
   // Margins of page n changed from `before` to `after` (drag or input).
   function commitMargins(n, before, after) {
+    if (sameMargins(before, after)) return; // e.g. the change event again on blur
     if (individual()) { setPageMargins(n, after); return; }
     const defaults = { ...state.defaults };
     for (const side of SIDES) if (after[side] !== before[side]) defaults[side] = after[side];
@@ -471,9 +476,12 @@
     box.className = "pm-box";
     overlay.appendChild(box);
 
+    // Folio left of the page, like a marginal note in a book.
     const label = document.createElement("div");
     label.className = "pm-pagelabel";
-    label.innerHTML = `<b>${n}</b><small>Seite</small>` + (hasOwnMargins(n) ? `<span>eigene Ränder</span>` : "");
+    label.dataset.page = String(n);
+    label.classList.toggle("pm-selected", n === selected);
+    label.innerHTML = `<b>${n}</b><small>Seite</small>` + (hasOwnMargins(n) ? `<em>eigene Ränder</em>` : "");
     pageEl.appendChild(label);
 
     // The margin values, written into each margin of the page.
@@ -492,7 +500,7 @@
     for (const side of SIDES) {
       const handle = document.createElement("div");
       handle.className = `pm-handle pm-${side}`;
-      handle.title = `${LABELS[side]}: ziehen, mit Shift symmetrisch` +
+      handle.title = `${LABELS[side]}: ziehen; Shift kehrt die Kopplung um` +
         (individual() ? "; Doppelklick setzt den Standard" : "");
       handle.addEventListener("pointerdown", (ev) => startDrag(ev, n, side, overlay, margins));
       handle.addEventListener("dblclick", () => {
@@ -540,21 +548,22 @@
     handle.setPointerCapture(ev.pointerId);
     overlay.classList.add("pm-dragging");
 
-    // With Shift held, the opposite margin follows (symmetric change).
+    // Coupled sides move together; Shift inverts the coupling for this drag.
     const update = (e) => {
       last = { clientX: e.clientX, clientY: e.clientY, shiftKey: e.shiftKey };
+      const sym = linked(side) !== e.shiftKey;
       const r = overlay.getBoundingClientRect();
       const raw = {
         top: e.clientY - r.top, bottom: r.bottom - e.clientY,
         left: e.clientX - r.left, right: r.right - e.clientX,
       }[side] / MM;
       const span = (side === "top" || side === "bottom" ? r.height : r.width) / MM;
-      const max = e.shiftKey ? (span - MIN_CONTENT_MM) / 2 : span - start[opposite] - MIN_CONTENT_MM;
+      const max = sym ? (span - MIN_CONTENT_MM) / 2 : span - start[opposite] - MIN_CONTENT_MM;
       m[side] = Math.max(0, Math.min(round(raw), Math.floor(max * 2) / 2));
-      m[opposite] = e.shiftKey ? m[side] : start[opposite];
-      placeMargins(overlay, m, e.shiftKey ? [side, opposite] : [side]);
+      m[opposite] = sym ? m[side] : start[opposite];
+      placeMargins(overlay, m, sym ? [side, opposite] : [side]);
       const value = mmText(m[side]);
-      tip.textContent = e.shiftKey ? `${LABELS[side]} = ${LABELS[opposite]}: ${value}` : `${LABELS[side]}: ${value}`;
+      tip.textContent = sym ? `${LABELS[side]} = ${LABELS[opposite]}: ${value}` : `${LABELS[side]}: ${value}`;
       tip.style.display = "block";
       // Keep the tip inside the page (the overlay clips): flip it to the
       // other side of the pointer near the right or bottom edge.
@@ -591,34 +600,75 @@
 
   function selectPage(n) {
     selected = n;
-    for (const o of document.querySelectorAll(".pm-overlay")) {
+    for (const o of document.querySelectorAll(".pm-overlay, .pm-pagelabel")) {
       o.classList.toggle("pm-selected", o.dataset.page === String(n));
     }
     updateToolbar();
   }
 
-  // ---------- toolbar ----------
+  // ---------- typography ----------
+  // EB Garamond (brand, folios, values) and IBM Plex Sans (controls), shipped
+  // with the extension (SIL OFL, fonts/). Loaded from bytes with FontFace, so
+  // a page's Content-Security-Policy for fonts cannot block them. The family
+  // names are Margo's own and cannot clash with the page's fonts.
+  const LATIN = "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD";
+  const LATIN_EXT = "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF";
+  const FONT_FACES = [
+    ["Margo Garamond", "fonts/ebgaramond-normal-latin.woff2", "normal", "400 800", LATIN],
+    ["Margo Garamond", "fonts/ebgaramond-normal-latin-ext.woff2", "normal", "400 800", LATIN_EXT],
+    ["Margo Garamond", "fonts/ebgaramond-italic-latin.woff2", "italic", "400 800", LATIN],
+    ["Margo Garamond", "fonts/ebgaramond-italic-latin-ext.woff2", "italic", "400 800", LATIN_EXT],
+    ["Margo Plex", "fonts/ibmplexsans-normal-latin.woff2", "normal", "400 600", LATIN],
+    ["Margo Plex", "fonts/ibmplexsans-normal-latin-ext.woff2", "normal", "400 600", LATIN_EXT],
+  ];
+  const SERIF = `"Margo Garamond", "EB Garamond", Garamond, Georgia, serif`;
+  const SANS = `"Margo Plex", "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif`;
+
+  async function loadFonts() {
+    if (!hasExtensionApi) return;
+    const load = FONT_FACES.map(async ([family, file, style, weight, unicodeRange]) => {
+      try {
+        const bytes = await (await fetch(chrome.runtime.getURL(file))).arrayBuffer();
+        const face = new FontFace(family, bytes, { style, weight, unicodeRange });
+        document.fonts.add(await face.load());
+      } catch (err) {
+        console.warn("margo: font not loaded", file, err);
+      }
+    });
+    // Never hold the editor back for long: fallbacks are fine.
+    await Promise.race([Promise.all(load), new Promise((ok) => setTimeout(ok, 1500))]);
+  }
+
+  // ---------- look: "Marginalie" ----------
 
   const ACCENT = "#e4007c"; // Margo's process magenta
   const EDITOR_CSS = `
+:root {
+  --margo-canvas: #d9d7dd; --margo-ink: #1d1b20; --margo-muted: #6f6a77; --margo-folio: #8f8a97;
+  --margo-accent-text: #d4006f; --margo-sel-tint: rgba(228,0,124,.045);
+}
+@media (prefers-color-scheme: dark) {
+  :root { --margo-canvas: #1b1a1e; --margo-ink: #eeedf1; --margo-muted: #a39fab; --margo-folio: #77727f;
+    --margo-accent-text: #ff4aa5; --margo-sel-tint: rgba(228,0,124,.06); }
+}
 @media screen {
   html, body {
-    margin: 0 !important; padding: 0 !important; background: #3c3f44 !important;
+    margin: 0 !important; padding: 0 !important; background: var(--margo-canvas) !important;
     width: auto !important; min-width: 0 !important; max-width: none !important;
     height: auto !important; overflow: auto !important;
   }
-  .pm-root { padding: calc(var(--pm-bar, 110px) + 40px) 0 64px; }
-  .pm-root .pagedjs_pages { display: flex; flex-direction: column; align-items: center; gap: 44px; }
-  .pm-root .pagedjs_page { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35), 0 8px 28px rgba(0,0,0,.35); position: relative; flex: none; }
+  .pm-root { padding: calc(var(--pm-bar, 68px) + 36px) var(--pm-card, 400px) 72px 0; }
+  .pm-root .pagedjs_pages { display: flex; flex-direction: column; align-items: center; gap: 48px; }
+  .pm-root .pagedjs_page { background: #fff; position: relative; flex: none;
+    box-shadow: 0 1px 2px rgba(0,0,0,.15), 0 18px 40px -18px rgba(0,0,0,.45); }
   .pm-root.pm-rendering { position: absolute; top: 0; left: 0; right: 0; visibility: hidden; pointer-events: none; }
 }
 .pm-root .pagedjs_area { position: relative; }
 .pm-overlay { position: absolute; inset: 0; z-index: 2147483000; overflow: hidden; cursor: pointer; }
 .pm-overlay.pm-selected { cursor: default; box-shadow: inset 0 0 0 2px ${ACCENT}; }
-.pm-box { position: absolute; outline: 1px dashed rgba(60,72,88,.55); pointer-events: none;
-  box-shadow: 0 0 0 4000px rgba(60,72,88,.04); }
-.pm-selected .pm-box { box-shadow: 0 0 0 4000px rgba(228,0,124,.05); }
-.pm-custom .pm-box { outline: 1px dashed ${ACCENT}; }
+.pm-overlay.pm-selected::before { content: ""; position: absolute; inset: 0; background: var(--margo-sel-tint); pointer-events: none; }
+.pm-box { position: absolute; outline: 1px dashed rgba(29,27,32,.3); pointer-events: none; }
+.pm-custom .pm-box { outline: 1px dashed rgba(228,0,124,.8); }
 .pm-handle { position: absolute; pointer-events: auto; touch-action: none; }
 .pm-handle::after { content: ""; position: absolute; background: ${ACCENT}; opacity: 0; transition: opacity .12s; }
 .pm-handle:hover::after, .pm-dragging .pm-handle::after { opacity: .9; }
@@ -628,159 +678,190 @@
 .pm-left { left: -7px; } .pm-right { right: -7px; }
 .pm-top::after, .pm-bottom::after { left: 0; right: 0; top: 5px; height: 3px; border-radius: 2px; }
 .pm-left::after, .pm-right::after { top: 0; bottom: 0; left: 5px; width: 3px; border-radius: 2px; }
+/* margin values: small Plex figures between hairlines, magenta where the page deviates */
 .pm-value { position: absolute; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap;
-  font: 600 10.5px/1 system-ui, -apple-system, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums;
-  color: #4a5566; background: rgba(255,255,255,.92); border: 1px solid rgba(60,72,88,.18);
-  padding: 3px 6px; border-radius: 999px; letter-spacing: .01em; }
+  display: flex; align-items: center; gap: 6px; padding: 2px 4px; border-radius: 3px;
+  font: 500 10.5px/1 ${SANS}; font-variant-numeric: tabular-nums lining-nums; letter-spacing: .02em; color: #6c6774; }
+.pm-value::before, .pm-value::after { content: ""; width: 10px; height: 1px; background: currentColor; opacity: .5; }
 .pm-value-left { transform: translate(-50%, -50%) rotate(-90deg); }
 .pm-value-right { transform: translate(-50%, -50%) rotate(90deg); }
-.pm-custom .pm-value { color: ${ACCENT}; border-color: rgba(228,0,124,.35); }
-.pm-value.pm-active { color: #fff; background: ${ACCENT}; border-color: ${ACCENT}; }
-/* Page number left of the page, level with its top edge: it cannot be
-   mistaken for a caption of the gap between two pages. */
-.pm-pagelabel { position: absolute; top: 0; right: calc(100% + 18px); display: flex; flex-direction: column;
-  align-items: flex-end; gap: 5px; pointer-events: none; text-align: right;
-  font: 12px/1 system-ui, -apple-system, "Segoe UI", sans-serif; }
-.pm-pagelabel b { font-size: 34px; font-weight: 700; color: #fff; line-height: .9; font-variant-numeric: tabular-nums; }
-.pm-pagelabel small { font-size: 11px; font-weight: 600; color: #aeb4bc; letter-spacing: .08em; text-transform: uppercase; }
-.pm-pagelabel span { margin-top: 4px; color: #fff; background: ${ACCENT}; padding: 3px 7px; border-radius: 999px; font-size: 11px; white-space: nowrap; }
-@media screen and (max-width: 1000px) {
-  /* no room beside the page: back above it, close to its top edge */
+.pm-custom .pm-value { color: ${ACCENT}; }
+.pm-value.pm-active { color: #fff; background: ${ACCENT}; }
+/* folio: the page number left of the page, level with its top edge */
+.pm-pagelabel { position: absolute; top: 2px; right: calc(100% + 22px); display: flex; flex-direction: column; align-items: flex-end;
+  pointer-events: none; text-align: right; font: 12px/1 ${SANS}; }
+.pm-pagelabel b { font: 400 72px/.82 ${SERIF}; font-variant-numeric: lining-nums tabular-nums; color: var(--margo-folio); }
+.pm-pagelabel.pm-selected b { color: var(--margo-accent-text); font-weight: 500; }
+.pm-pagelabel small { font: 600 10px/1 ${SANS}; letter-spacing: .16em; text-transform: uppercase; color: var(--margo-muted); margin-top: 10px; }
+.pm-pagelabel em { font: italic 500 15px/1.2 ${SERIF}; color: var(--margo-accent-text); margin-top: 7px; white-space: nowrap; }
+@media screen and (max-width: 1180px) {
+  /* no room beside the page: the folio sits above it */
   .pm-root .pagedjs_pages { gap: 64px; }
-  .pm-pagelabel { top: auto; right: auto; left: 0; bottom: calc(100% + 8px); flex-direction: row; align-items: baseline; gap: 6px; }
-  .pm-pagelabel b { font-size: 18px; }
-  .pm-pagelabel small { order: -1; }
-  .pm-pagelabel span { margin-top: 0; }
+  .pm-pagelabel { top: auto; right: auto; left: 0; bottom: calc(100% + 8px); flex-direction: row; align-items: baseline; gap: 8px; }
+  .pm-pagelabel b { font-size: 24px; }
+  .pm-pagelabel small, .pm-pagelabel em { margin-top: 0; order: -1; }
+  .pm-pagelabel b { order: 0; }
 }
-.pm-tip { display: none; position: absolute; padding: 5px 9px; border-radius: 6px; background: #1f2328; color: #fff;
-  font: 600 12px/1 system-ui, -apple-system, "Segoe UI", sans-serif; pointer-events: none; white-space: nowrap;
-  box-shadow: 0 4px 14px rgba(0,0,0,.3); }
+.pm-tip { display: none; position: absolute; padding: 6px 10px; border-radius: 6px; background: #1d1b20; color: #fff;
+  font: 500 12px/1 ${SANS}; font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
 @media print { [${UI_ATTR}], .pm-overlay, .pm-pagelabel { display: none !important; } }
 `;
 
-  const LOGO = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+  const LOGO = `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
     <path fill="#e4007c" d="M6.3 2.5h8.2l5 5v12.2a1.8 1.8 0 0 1-1.8 1.8H6.3a1.8 1.8 0 0 1-1.8-1.8V4.3a1.8 1.8 0 0 1 1.8-1.8z"/>
     <path fill="#fff" stroke="#8d004d" stroke-width=".9" stroke-linejoin="round" d="M14.5 2.5v3.2a1.8 1.8 0 0 0 1.8 1.8h3.2z"/>
     <path fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" d="M7.7 17.2V10.8M7.7 12.95a2.15 2.15 0 0 1 4.3 0V17.2M12 12.95a2.15 2.15 0 0 1 4.3 0V17.2"/></svg>`;
+
+  // A box model: four margin fields around a miniature page, two chain
+  // buttons in the middle couple opposite margins.
+  const BOX_HTML = (prefix) => `
+    <div class="mini" aria-hidden="true"></div>
+    ${SIDES.map((side) => `<label class="num num-${side}"><span class="sr">${LABELS[side]} in mm</span><input type="number" min="0" step="0.5" id="${prefix}-${side}"><i>mm</i></label>`).join("")}
+    <button class="chain chain-tb" data-link="tb" title="Oben und unten koppeln" aria-label="Oben und unten koppeln">⇅</button>
+    <button class="chain chain-lr" data-link="lr" title="Links und rechts koppeln" aria-label="Links und rechts koppeln">⇄</button>`;
 
   const TOOLBAR_HTML = `
 <style>
   :host { all: initial; }
   [hidden] { display: none !important; }
-  .bar {
-    --accent: #e4007c; --accent-ink: #ffffff; --bg: #ffffff; --bg2: #f4f5f7; --fg: #1f2328; --muted: #646d78;
-    --line: #dfe2e6; --field: #ffffff; --chip: #fde7f2; --chip-fg: #b0005f;
-    position: fixed; top: 0; left: 0; right: 0; z-index: 2147483647; color: var(--fg); background: var(--bg);
-    font: 13px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    box-shadow: 0 1px 0 var(--line), 0 6px 20px rgba(0,0,0,.18);
+  .ui {
+    --accent: #e4007c; --accent-text: #d4006f; --accent-ink: #fff; --focus: rgba(228,0,124,.22);
+    --bar: #fbfafc; --card: #ffffff; --ink: #1d1b20; --muted: #6f6a77; --line: #dcd8e1; --field: #ffffff;
+    --soft: #f1eff3; --mini: #f6f4f7; --mini-lines: #efecf1; --primary-ink: #fff; --shadow: 0 1px 2px rgba(0,0,0,.08), 0 24px 60px -20px rgba(0,0,0,.35);
+    --serif: ${SERIF}; --sans: ${SANS};
+    color: var(--ink); font: 13.5px/1.35 var(--sans); -webkit-font-smoothing: antialiased;
   }
   @media (prefers-color-scheme: dark) {
-    .bar { --bg: #202326; --bg2: #2a2e33; --fg: #e8eaed; --muted: #9aa3ad; --line: #3a3f45; --field: #17191c;
-      --chip: #4a1030; --chip-fg: #ff8cc6; }
+    .ui { --accent-text: #ff4aa5; --bar: #232127; --card: #26242a; --ink: #eeedf1; --muted: #a39fab; --line: #38353e; --field: #1e1c22;
+      --soft: #2f2c34; --mini: #2e2b33; --mini-lines: #38343f; --shadow: 0 30px 60px -20px rgba(0,0,0,.7); }
   }
-  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 9px 16px; }
-  .row.sub { background: var(--bg2); border-top: 1px solid var(--line); padding-block: 7px; font-size: 12px; }
-  .brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; letter-spacing: .01em; padding-right: 6px; }
-  .sep { width: 1px; align-self: stretch; background: var(--line); }
-  .seg { display: inline-flex; padding: 2px; border-radius: 9px; background: var(--bg2); border: 1px solid var(--line); }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* top bar */
+  .bar { position: fixed; top: 0; left: 0; right: 0; z-index: 2147483647; height: 64px; box-sizing: border-box;
+    background: var(--bar); border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 22px; padding: 0 22px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand b { font: italic 600 29px/1 var(--serif); color: var(--accent-text); letter-spacing: -.005em; }
+  .brand span { font: 600 10px/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); padding-top: 4px; }
+  .seg { display: flex; background: var(--soft); border-radius: 999px; padding: 4px; }
+  .seg label { position: relative; padding: 9px 15px; border-radius: 999px; color: var(--muted); font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap; }
   .seg input { position: absolute; opacity: 0; pointer-events: none; }
-  .seg label { padding: 5px 12px; border-radius: 7px; cursor: pointer; color: var(--muted); font-weight: 600; }
-  .seg input:checked + span { color: var(--fg); }
-  .seg label:has(input:checked) { background: var(--bg); color: var(--fg); box-shadow: 0 1px 2px rgba(0,0,0,.15); }
-  .seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
-  .grp { display: inline-flex; align-items: center; gap: 6px; }
-  .page-chip { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; white-space: nowrap; }
-  .page-chip.custom::after { content: "eigene Ränder"; font-size: 11px; font-weight: 600; color: var(--chip-fg); background: var(--chip); padding: 2px 7px; border-radius: 999px; }
-  .lbl { color: var(--muted); font-weight: 600; font-size: 12px; white-space: nowrap; }
-  .fields { display: inline-flex; align-items: center; gap: 4px; }
-  .field { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 7px; background: var(--field); height: 28px; overflow: hidden; }
-  .field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(228,0,124,.18); }
-  .field .glyph { width: 22px; text-align: center; color: var(--muted); font-size: 12px; }
-  .field input { width: 3.2em; border: 0; background: transparent; color: var(--fg); font: inherit; font-variant-numeric: tabular-nums; text-align: right; padding: 0 6px 0 0; height: 100%; -moz-appearance: textfield; }
-  .field input:focus { outline: none; }
-  .field input::-webkit-outer-spin-button, .field input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-  .unit { color: var(--muted); font-size: 12px; }
-  .sub .field { height: 24px; }
-  button, select { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 7px; height: 28px; padding: 0 11px; cursor: pointer; }
-  .sub button, .sub select { height: 24px; }
-  button:hover:not(:disabled), select:hover { border-color: #b9bec5; }
-  button:disabled { opacity: .45; cursor: default; }
-  button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  button.ghost { border-color: transparent; background: transparent; color: var(--muted); }
-  button.ghost:hover:not(:disabled) { background: var(--bg2); border-color: transparent; color: var(--fg); }
-  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; padding: 0 16px; }
-  button.primary:hover { filter: brightness(1.06); border-color: var(--accent); }
-  .switch { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; white-space: nowrap; }
-  .switch input { appearance: none; -webkit-appearance: none; width: 28px; height: 16px; border-radius: 999px; background: var(--line); position: relative; margin: 0; cursor: pointer; transition: background .15s; }
-  .switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: left .15s; }
+  .seg label:has(input:checked) { background: var(--ink); color: var(--card); }
+  .seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .end { margin-left: auto; display: flex; align-items: center; gap: 16px; }
+  .info { text-align: right; font-size: 12.5px; color: var(--muted); line-height: 1.35; font-variant-numeric: tabular-nums; }
+  .info b { color: var(--ink); font-weight: 600; }
+  .primary { border: 0; background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: 14px; padding: 12px 22px; border-radius: 999px;
+    box-shadow: 0 8px 18px -8px rgba(228,0,124,.75); white-space: nowrap; }
+  .primary:hover { filter: brightness(1.06); }
+  .ghost { border: 0; background: transparent; color: var(--muted); font-weight: 500; padding: 8px 6px; }
+  .ghost:hover { color: var(--ink); }
+
+  /* the proof sheet */
+  .card { position: fixed; z-index: 2147483646; top: 82px; right: 24px; width: 344px; max-height: calc(100vh - 106px); overflow: auto;
+    box-sizing: border-box; background: var(--card); border-radius: 18px; box-shadow: var(--shadow); padding: 22px 22px 18px; }
+  .card.collapsed .body { display: none; }
+  .head { display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 4px 8px; }
+  .head h2 { margin: 0; font: 600 32px/1 var(--serif); font-variant-numeric: lining-nums tabular-nums; }
+  .head h2 span { font: 500 14px/1 var(--sans); color: var(--muted); margin-left: 2px; }
+  .tag { grid-column: 1; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 12px; color: var(--accent-text); }
+  .tag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+  .tag.std { color: var(--muted); } .tag.std::before { background: var(--line); }
+  .fold { grid-column: 2; grid-row: 1; border: 0; background: var(--soft); color: var(--muted); width: 30px; height: 30px; border-radius: 50%; font-size: 13px; }
+  .box { position: relative; height: 236px; margin: 18px 0 8px; }
+  .box .mini { position: absolute; left: 50%; top: 46px; width: 112px; height: 144px; transform: translateX(-50%); background: var(--mini); border: 1px solid var(--line); border-radius: 3px; }
+  .box .mini::after { content: ""; position: absolute; left: 12px; right: 10px; top: 17px; bottom: 13px; border: 1.5px dashed var(--accent); border-radius: 2px;
+    background: repeating-linear-gradient(var(--card) 0 4px, var(--mini-lines) 4px 7px); }
+  .num { position: absolute; display: flex; align-items: baseline; gap: 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); padding: 5px 8px 5px 6px; }
+  .num:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px var(--focus); }
+  .num input { width: 52px; border: 0; background: transparent; text-align: right; font: 500 25px/1 var(--serif); font-variant-numeric: lining-nums tabular-nums; padding: 0; -moz-appearance: textfield; }
+  .num input:focus { outline: none; }
+  .num input::-webkit-outer-spin-button, .num input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .num i { font-style: normal; font-size: 11px; color: var(--muted); }
+  .num-top { left: 50%; top: 0; transform: translateX(-50%); }
+  .num-bottom { left: 50%; bottom: 0; transform: translateX(-50%); }
+  .num-left { left: 0; top: 50%; transform: translateY(-50%); }
+  .num-right { right: 0; top: 50%; transform: translateY(-50%); }
+  .chain { position: absolute; left: 50%; width: 28px; height: 28px; margin-left: -14px; border-radius: 50%; border: 1px solid var(--line); background: var(--field); color: var(--muted); font-size: 13px; font-weight: 700; line-height: 1; padding: 0; }
+  .chain-tb { top: calc(50% - 32px); } .chain-lr { top: calc(50% + 4px); }
+  .chain[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); box-shadow: 0 4px 10px -3px rgba(228,0,124,.6); }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); font-weight: 500; }
+  .row em { font-style: normal; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .switch { cursor: pointer; }
+  .switch input { appearance: none; -webkit-appearance: none; flex: none; width: 32px; height: 18px; border-radius: 999px; background: var(--line); position: relative; margin: 0; cursor: pointer; transition: background .15s; }
+  .switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: left .15s; }
   .switch input:checked { background: var(--accent); }
-  .switch input:checked::after { left: 14px; }
-  .switch input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .end { margin-left: auto; display: inline-flex; align-items: center; gap: 10px; }
-  .status { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .hint { color: var(--muted); white-space: nowrap; cursor: help; }
-  kbd { font: 600 11px/1 system-ui, sans-serif; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 1px 4px; background: var(--bg); color: var(--fg); }
+  .switch input:checked::after { left: 16px; }
+  .btns { display: flex; gap: 8px; margin-top: 12px; }
+  .btns button { flex: 1; border: 0; border-radius: 10px; padding: 11px 0; font-weight: 600; font-size: 13px; background: var(--soft); }
+  .btns button.dark { background: var(--ink); color: var(--card); }
+  .btns button:disabled { opacity: .45; cursor: default; }
+  .sec { margin-top: 18px; }
+  .sec > summary, .sec > h3 { list-style: none; display: flex; justify-content: space-between; align-items: baseline; margin: 0; padding: 12px 0 0; border-top: 1px solid var(--line); cursor: pointer;
+    font: 600 10.5px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .sec > summary::-webkit-details-marker { display: none; }
+  .sec > summary em { font: 500 12.5px/1 var(--sans); letter-spacing: 0; text-transform: none; font-style: normal; color: var(--ink); }
+  .sec > summary em::after { content: " ▾"; color: var(--muted); }
+  .sec[open] > summary em::after { content: " ▴"; }
+  .main-def > summary { display: none; }
+  .plain { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0 0; }
+  select { border: 1px solid var(--line); border-radius: 8px; background: var(--field); padding: 6px 8px; }
+  .link { border: 0; background: none; padding: 10px 0 0; color: var(--accent-text); font-weight: 500; }
+  .hint { margin: 16px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+  kbd { font: 600 11px/1 var(--sans); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 1px 4px; color: var(--ink); }
+  @media (max-width: 1180px) { .card { width: 312px; } }
 </style>
-<div class="bar">
-  <div class="row">
-    <span class="brand">${LOGO}Margo</span>
-    <span class="seg" role="radiogroup" aria-label="Modus" title="Fixed: ein Rand für alle Seiten, wie Chromes Druckdialog. Individual: jede Seite einzeln; die Einzelwerte bleiben beim Wechsel zu Fixed erhalten.">
-      <label><input type="radio" name="mode" value="fixed" id="mode-fixed"><span>Fixed</span></label>
-      <label><input type="radio" name="mode" value="individual" id="mode-individual"><span>Individual</span></label>
-    </span>
-    <span class="sep"></span>
-    <span class="page-chip" id="sel-title"></span>
-    <span class="fields" id="sel-inputs"></span>
-    <button class="ghost" id="sel-reset" title="Eigene Ränder dieser Seite entfernen">Standard</button>
-    <button class="ghost" id="sel-follow" title="Ränder dieser Seite für alle folgenden übernehmen">Ab hier für alle</button>
-    <span class="end">
-      <button class="primary" id="print">Drucken …</button>
+<div class="ui">
+  <header class="bar">
+    <div class="brand">${LOGO}<b>Margo</b><span>Druckränder je Seite</span></div>
+    <div class="seg" role="radiogroup" aria-label="Ränder gelten für">
+      <label><input type="radio" name="mode" value="fixed" id="mode-fixed">Alle Seiten gleich</label>
+      <label><input type="radio" name="mode" value="individual" id="mode-individual">Jede Seite einzeln</label>
+    </div>
+    <div class="end">
+      <div class="info"><b id="status"></b><br><span id="paper"></span></div>
+      <button class="primary" id="print" title="Chromes Druckdialog öffnen; dort Ränder „Standard“ und 100 % lassen">Drucken …</button>
       <button class="ghost" id="close" title="Margo schließen und die Seite neu laden">Schließen</button>
-    </span>
-  </div>
-  <div class="row sub">
-    <span class="lbl">Alle Seiten</span>
-    <span class="fields" id="def-inputs"></span>
-    <span class="sep"></span>
-    <select id="size" title="Papierformat"></select>
-    <label class="switch"><input type="checkbox" id="landscape">Quer</label>
-    <label class="switch" title="Elemente mit position: fixed, z. B. Cookie-, Chat- oder Barrierefreiheits-Knöpfe, auf jeder Seite mitdrucken"><input type="checkbox" id="print-fixed">Fixierte Elemente</label>
-    <button class="ghost" id="all-reset">Eigene Ränder löschen</button>
-    <span class="end">
-      <span class="hint" title="Gestrichelte Linien auf der Seite ziehen. Shift beim Ziehen: gegenüberliegender Rand gleich. Esc bricht ab, Doppelklick auf eine Linie setzt den Standard. Im Druckdialog: Ränder „Standard“, Skalierung 100 %."><kbd>Shift</kbd> symmetrisch · <kbd>Esc</kbd> abbrechen</span>
-      <span class="sep"></span>
-      <span class="status" id="status"></span>
-    </span>
-  </div>
+    </div>
+  </header>
+  <aside class="card" id="card" aria-label="Prüfbogen">
+    <div class="head"><h2 id="sel-title"></h2><button class="fold" id="card-toggle" title="Prüfbogen ein- oder ausklappen" aria-expanded="true">–</button><div class="tag" id="sel-tag"></div></div>
+    <div class="body">
+      <div class="box" id="sel-inputs">${BOX_HTML("sel")}</div>
+      <details class="sec" id="defaults"><summary>Standard für alle Seiten <em id="def-sum"></em></summary>
+        <div class="box" id="def-inputs">${BOX_HTML("def")}</div></details>
+      <label class="row switch">Oben und unten gleich<input type="checkbox" id="link-tb"></label>
+      <label class="row switch">Links und rechts gleich<input type="checkbox" id="link-lr"></label>
+      <div class="btns" id="page-btns"><button id="sel-reset" title="Eigene Ränder dieser Seite entfernen">Zurücksetzen</button><button class="dark" id="sel-follow" title="Ränder dieser Seite für alle folgenden übernehmen">Ab hier übernehmen</button></div>
+      <div class="sec"><h3>Papier und Druck</h3>
+        <div class="plain"><span>Format</span><select id="size" aria-label="Papierformat"></select></div>
+        <label class="plain switch">Querformat<input type="checkbox" id="landscape"></label>
+        <label class="plain switch" title="Elemente mit position: fixed, z. B. Cookie-, Chat- oder Barrierefreiheits-Knöpfe, auf jeder Seite mitdrucken">Fixierte Knöpfe der Website mitdrucken<input type="checkbox" id="print-fixed"></label>
+        <button class="link" id="all-reset">Eigene Ränder aller Seiten löschen</button>
+      </div>
+      <p class="hint">Gestrichelte Linien auf der Seite ziehen. <kbd>Shift</kbd> kehrt die Kopplung um, <kbd>Esc</kbd> bricht ab, Doppelklick setzt den Standard. Im Druckdialog die Ränder auf „Standard“ und die Skalierung auf 100&nbsp;% lassen.</p>
+    </div>
+  </aside>
 </div>`;
 
-  const GLYPHS = { top: "↑", right: "→", bottom: "↓", left: "←" };
-
-  function numberInputs(container, prefix, onChange) {
+  function wireBox(prefix, onChange) {
     const inputs = {};
     for (const side of SIDES) {
-      const label = document.createElement("label");
-      label.className = "field";
-      label.title = LABELS[side];
-      const glyph = document.createElement("span");
-      glyph.className = "glyph";
-      glyph.textContent = GLYPHS[side];
-      const input = document.createElement("input");
-      input.type = "number";
-      input.min = "0";
-      input.step = "0.5";
-      input.id = `${prefix}-${side}`;
-      input.setAttribute("aria-label", `${LABELS[side]} in mm`);
+      const input = ui.$(`${prefix}-${side}`);
       input.addEventListener("change", () => onChange(side, input));
-      label.append(glyph, input);
-      container.appendChild(label);
       inputs[side] = input;
     }
-    const unit = document.createElement("span");
-    unit.className = "unit";
-    unit.textContent = "mm";
-    container.appendChild(unit);
     return inputs;
+  }
+
+  // Apply a typed value with the coupling: a coupled opposite side follows.
+  function withLink(m, side, v) {
+    const next = { ...m, [side]: v };
+    if (linked(side)) next[OPPOSITE[side]] = v;
+    return next;
   }
 
   function buildUi() {
@@ -798,19 +879,26 @@
     const $ = (id) => shadow.getElementById(id);
     ui.$ = $;
 
-    ui.sel = numberInputs($("sel-inputs"), "sel", (side, input) => {
+    ui.sel = wireBox("sel", (side, input) => {
       const v = Number(input.value);
       const m = { ...(measured[selected - 1] ?? state.defaults) };
       if (!Number.isFinite(v) || v < 0) { input.value = m[side]; return; }
-      commitMargins(selected, m, { ...m, [side]: round(v) });
+      commitMargins(selected, m, withLink(m, side, round(v)));
     });
-    ui.def = numberInputs($("def-inputs"), "def", (side, input) => {
+    ui.def = wireBox("def", (side, input) => {
       const v = Number(input.value);
       if (!Number.isFinite(v) || v < 0) { input.value = state.defaults[side]; return; }
-      state.defaults = { ...state.defaults, [side]: round(v) };
+      const next = withLink(state.defaults, side, round(v));
+      if (sameMargins(next, state.defaults)) return;
+      state.defaults = next;
       saveState();
       scheduleRender();
     });
+
+    const setLink = (key, on) => { state.link = { ...state.link, [key]: on }; saveState(); updateToolbar(); };
+    $("link-tb").addEventListener("change", (e) => setLink("tb", e.target.checked));
+    $("link-lr").addEventListener("change", (e) => setLink("lr", e.target.checked));
+    for (const b of shadow.querySelectorAll(".chain")) b.addEventListener("click", () => setLink(b.dataset.link, !state.link[b.dataset.link]));
 
     for (const name of Object.keys(SIZES)) $("size").add(new Option(name, name));
     $("size").addEventListener("change", (e) => { state.size = e.target.value; saveState(); scheduleRender(); });
@@ -840,33 +928,61 @@
         scheduleRender();
       });
     }
+    $("card-toggle").addEventListener("click", () => {
+      const collapsed = $("card").classList.toggle("collapsed");
+      $("card-toggle").textContent = collapsed ? "+" : "–";
+      $("card-toggle").setAttribute("aria-expanded", String(!collapsed));
+    });
     $("print").addEventListener("click", () => window.print());
     $("close").addEventListener("click", () => location.reload());
 
     const bar = ui.bar = shadow.querySelector(".bar");
+    const card = $("card");
     new ResizeObserver(() => {
       document.documentElement.style.setProperty("--pm-bar", bar.offsetHeight + "px");
-    }).observe(bar);
+      document.documentElement.style.setProperty("--pm-card", card.offsetWidth + 48 + "px");
+    }).observe(card);
   }
 
   function showSelectedValues(m) {
     for (const side of SIDES) ui.sel[side].value = m[side];
+    if (!individual()) for (const side of SIDES) ui.def[side].value = m[side];
   }
+
+  const roundAll = (m) => SIDES.every((s) => m[s] === m.top) ? `${mmText(m.top)} rundum` : SIDES.map((s) => m[s].toLocaleString("de-DE")).join(" · ") + " mm";
 
   function updateToolbar() {
     const custom = hasOwnMargins(selected);
     const title = ui.$("sel-title");
-    title.textContent = `Seite ${selected} von ${measured.length}`;
-    title.classList.toggle("custom", custom);
+    const tag = ui.$("sel-tag");
+    if (individual()) {
+      title.innerHTML = `Seite ${selected} <span>von ${measured.length}</span>`;
+      tag.textContent = custom ? "eigene Ränder" : "Standardränder";
+      tag.classList.toggle("std", !custom);
+    } else {
+      title.innerHTML = `Alle Seiten <span>${measured.length}</span>`;
+      tag.textContent = "ein Rand für alle Seiten";
+      tag.classList.add("std");
+    }
+    // In "Alle Seiten gleich" the default margins are the only margins.
+    ui.$("sel-inputs").hidden = !individual();
+    ui.$("page-btns").hidden = !individual();
+    const defaults = ui.$("defaults");
+    defaults.classList.toggle("main-def", !individual());
+    if (!individual()) defaults.open = true;
+    ui.$("def-sum").textContent = roundAll(state.defaults);
     showSelectedValues(measured[selected - 1] ?? state.defaults);
-    ui.$("sel-reset").disabled = !custom;
-    // In Fixed mode the second row ("Alle Seiten") is the only place for values.
-    for (const id of ["sel-title", "sel-inputs", "sel-reset", "sel-follow"]) ui.$(id).hidden = !individual();
-    ui.$(`mode-${state.mode}`).checked = true;
     for (const side of SIDES) ui.def[side].value = state.defaults[side];
+    ui.$("sel-reset").disabled = !custom;
+    ui.$(`mode-${state.mode}`).checked = true;
+    for (const key of ["tb", "lr"]) {
+      ui.$(`link-${key}`).checked = state.link[key];
+      for (const b of ui.host.shadowRoot.querySelectorAll(`.chain-${key}`)) b.setAttribute("aria-pressed", String(state.link[key]));
+    }
     ui.$("size").value = state.size;
     ui.$("landscape").checked = state.landscape;
     ui.$("print-fixed").checked = state.printFixed;
+    ui.$("paper").textContent = `${state.size} ${state.landscape ? "quer" : "hoch"}`;
   }
 
   function setStatus(text) {
@@ -878,6 +994,7 @@
     contentHtml = snapshotBody();
     styles = await collectStyles();
     removeOriginalStyles();
+    await loadFonts();
     buildUi();
     await render();
   }
