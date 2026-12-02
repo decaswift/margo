@@ -221,6 +221,11 @@ def main():
         page.wait_for_function("() => document.documentElement.classList.contains('pm-folio-top')", timeout=5000)
         top, left = page.evaluate(folio)
         check(top and left >= 0, f"1280 px: folio above the page, fully visible ({left:.0f} px)")
+        lab = page.evaluate("""() => { const l = document.querySelectorAll('.pm-pagelabel')[1];
+            const e = document.createElement('em'); e.textContent = 'eigene Ränder'; l.appendChild(e);
+            const [s, b, r] = ['small', 'b', 'em'].map(t => l.querySelector(t).getBoundingClientRect());
+            e.remove(); return [s.right <= b.left, b.right <= r.left, r.height < 24]; }""")
+        check(lab == [True, True, True], f"1280 px: folio reads 'Seite 2 eigene Ränder' in one line: {lab}")
         page.set_viewport_size({"width": 1400, "height": 1000})
         page.wait_for_function("() => !document.documentElement.classList.contains('pm-folio-top')", timeout=5000)
         m1 = margins(page, 1)

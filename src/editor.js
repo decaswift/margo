@@ -760,8 +760,9 @@
   /* no room beside the page (placeFolios): the folio sits above it */
   .pm-folio-top .pm-root .pagedjs_pages { gap: 64px; }
   .pm-folio-top .pm-pagelabel { top: auto; right: auto; left: 0; bottom: calc(100% + 8px); flex-direction: row; align-items: baseline; gap: 8px; }
-  .pm-folio-top .pm-pagelabel b { font-size: 24px; order: 0; }
-  .pm-folio-top .pm-pagelabel small, .pm-folio-top .pm-pagelabel em { margin-top: 0; order: -1; }
+  .pm-folio-top .pm-pagelabel small { margin-top: 0; order: -1; }
+  .pm-folio-top .pm-pagelabel b { font-size: 24px; }
+  .pm-folio-top .pm-pagelabel em { margin-top: 0; max-width: none; white-space: nowrap; }
 }
 .pm-tip { display: none; position: absolute; padding: 6px 10px; border-radius: 6px; background: #1d1b20; color: #fff;
   font: 500 12px/1 ${SANS}; font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
