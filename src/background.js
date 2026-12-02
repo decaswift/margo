@@ -4,7 +4,7 @@
 async function startEditor(tabId) {
   const [{ result: running }] = await chrome.scripting.executeScript({
     target: { tabId },
-    func: () => Boolean(window.__pageMargins),
+    func: () => Boolean(window.__margo),
   });
   if (running) return;
   await chrome.scripting.executeScript({
@@ -14,7 +14,7 @@ async function startEditor(tabId) {
 }
 
 chrome.action.onClicked.addListener((tab) => {
-  startEditor(tab.id).catch((err) => console.error("page-margins:", err));
+  startEditor(tab.id).catch((err) => console.error("margo:", err));
 });
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {

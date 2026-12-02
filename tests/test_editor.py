@@ -41,7 +41,7 @@ def start_editor(ctx, page):
 def wait_rendered(page):
     page.wait_for_function(
         """() => {
-            const host = document.querySelector('[data-page-margins-ui=toolbar]');
+            const host = document.querySelector('[data-margo-ui=toolbar]');
             const s = host?.shadowRoot.getElementById('status')?.textContent ?? '';
             return /^\\d+ Seiten/.test(s);
         }""",
