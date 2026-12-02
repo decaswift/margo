@@ -28,7 +28,7 @@ Die Oberfläche heißt intern „Marginalie“: oben eine schlanke Leiste, recht
    - „Zurücksetzen“ nimmt die eigenen Ränder der Seite zurück, „Ab hier übernehmen“ gibt allen folgenden Seiten dieselben Ränder.
    - „Standard für alle Seiten“ klappt die Standardränder auf. Bei „Alle Seiten gleich“ sind sie das einzige Kastenmodell.
    - „Papier und Druck“: Format (A4, A5, A3, Letter, Legal), Querformat, „Fixierte Knöpfe der Website mitdrucken“ und „Eigene Ränder aller Seiten löschen“. Knöpfe und Leisten mit `position: fixed` (Cookie-, Chat- oder Barrierefreiheits-Knöpfe) lässt Margo sonst beim Drucken weg; mit dem Schalter stehen sie wie in Chromes eigenem Druck auf jeder Seite.
-   - Der Knopf „–“ klappt den Prüfbogen ein, etwa in schmalen Fenstern. Unter 1180 px Fensterbreite steht die Seitenzahl über statt neben der Seite.
+   - Der Knopf „–“ klappt den Prüfbogen ein, etwa in schmalen Fenstern. Passt die Seitenzahl nicht neben die Seite (schmales Fenster, breites Papier, Querformat), steht sie darüber; Margo misst das nach jedem Umbruch und beim Ändern der Fenstergröße.
 6. **Drucken …** öffnet Chromes Druckdialog. Dort einstellen:
    - Ränder **„Standard“** (die Ränder stecken schon in den Seiten)
    - Skalierung **100 %**

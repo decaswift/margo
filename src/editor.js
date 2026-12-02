@@ -486,6 +486,7 @@
     selected = Math.min(selected, pages.length);
     measured = pages.map(measurePage);
     pages.forEach((p, i) => addOverlay(p, i + 1));
+    placeFolios();
     if (anchor && pages.length) {
       const p = pages[Math.min(anchor.index, pages.length - 1)];
       window.scrollBy(0, p.getBoundingClientRect().top - anchor.offset);
@@ -498,6 +499,16 @@
       : count("statusRestingOne", "statusResting", custom)));
     rendering = false;
     if (pending) scheduleRender();
+  }
+
+  // The folio stands left of the page if it fits there, else above it. A
+  // fixed breakpoint cannot know: the room depends on window, paper size and
+  // orientation. Measured in the side position, switched without a paint.
+  function placeFolios() {
+    const html = document.documentElement;
+    html.classList.remove("pm-folio-top");
+    const labels = document.querySelectorAll(".pm-root:not(.pm-rendering) .pm-pagelabel");
+    html.classList.toggle("pm-folio-top", [...labels].some((l) => l.getBoundingClientRect().left < 4));
   }
 
   function measurePage(pageEl) {
@@ -745,13 +756,12 @@
 .pm-pagelabel.pm-selected b { color: var(--margo-accent-text); font-weight: 500; }
 .pm-pagelabel small { font: 600 10px/1 ${SANS}; letter-spacing: .16em; text-transform: uppercase; color: var(--margo-muted); margin-top: 10px; }
 .pm-pagelabel em { font: italic 500 15px/1.15 ${SERIF}; color: var(--margo-accent-text); margin-top: 7px; max-width: 76px; }
-@media screen and (max-width: 1180px) {
-  /* no room beside the page: the folio sits above it */
-  .pm-root .pagedjs_pages { gap: 64px; }
-  .pm-pagelabel { top: auto; right: auto; left: 0; bottom: calc(100% + 8px); flex-direction: row; align-items: baseline; gap: 8px; }
-  .pm-pagelabel b { font-size: 24px; }
-  .pm-pagelabel small, .pm-pagelabel em { margin-top: 0; order: -1; }
-  .pm-pagelabel b { order: 0; }
+@media screen {
+  /* no room beside the page (placeFolios): the folio sits above it */
+  .pm-folio-top .pm-root .pagedjs_pages { gap: 64px; }
+  .pm-folio-top .pm-pagelabel { top: auto; right: auto; left: 0; bottom: calc(100% + 8px); flex-direction: row; align-items: baseline; gap: 8px; }
+  .pm-folio-top .pm-pagelabel b { font-size: 24px; order: 0; }
+  .pm-folio-top .pm-pagelabel small, .pm-folio-top .pm-pagelabel em { margin-top: 0; order: -1; }
 }
 .pm-tip { display: none; position: absolute; padding: 6px 10px; border-radius: 6px; background: #1d1b20; color: #fff;
   font: 500 12px/1 ${SANS}; font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
@@ -995,11 +1005,13 @@
     $("print").addEventListener("click", () => window.print());
     $("close").addEventListener("click", () => location.reload());
 
+    window.addEventListener("resize", placeFolios);
     const bar = ui.bar = shadow.querySelector(".bar");
     const card = $("card");
     new ResizeObserver(() => {
       document.documentElement.style.setProperty("--pm-bar", bar.offsetHeight + "px");
       document.documentElement.style.setProperty("--pm-card", card.offsetWidth + 48 + "px");
+      placeFolios();
     }).observe(card);
   }
 
