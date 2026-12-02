@@ -67,6 +67,31 @@ def margins(page, n):
     )
 
 
+def drag(page, n, side, dx_mm, dy_mm, shift=False, check_tip=None):
+    """Drag a margin handle of page n; Shift is pressed after the button."""
+    handle = page.locator(f'.pm-overlay[data-page="{n}"] .pm-{side}')
+    handle.scroll_into_view_if_needed()
+    box = handle.bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    if shift:
+        page.keyboard.down("Shift")
+    for step in range(1, 11):
+        page.mouse.move(x + dx_mm * MM * step / 10, y + dy_mm * MM * step / 10)
+    if check_tip is not None:
+        tip = page.locator(f'.pm-overlay[data-page="{n}"] .pm-tip').text_content()
+        check(tip == check_tip, f"tooltip while dragging: {tip!r}")
+    page.mouse.up()
+    if shift:
+        page.keyboard.up("Shift")
+    wait_rendered(page)
+
+
+def near(m, **expected):
+    return all(abs(m[k] - v) < 0.6 for k, v in expected.items())
+
+
 def first_text(page, n):
     return page.evaluate(
         """(n) => document.querySelectorAll('.pm-root .pagedjs_page')[n - 1]
@@ -86,7 +111,7 @@ def main():
         )
         page = ctx.new_page()
         errors = []
-        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("pageerror", lambda e: errors.append(str(e) + " @ " + (e.stack or "").split("\n")[1:4].__str__()))
         page.on("console", lambda m: m.type == "error" and errors.append(m.text))
         page.goto(URL)
         start_editor(ctx, page)
@@ -145,6 +170,41 @@ def main():
         )
         wait_rendered(page)
         check(True, "left margin typed for page 2 applied")
+
+        # Shift: the opposite margin follows (right 15 -> 30 mm, left too).
+        drag(page, 2, "right", -15, 0, shift=True, check_tip="Rechts = Links: 30 mm")
+        m2 = margins(page, 2)
+        check(near(m2, right=30, left=30, top=55), f"Shift-drag sets left = right on page 2: {m2}")
+        check(near(margins(page, 3), left=15, right=15), "Shift-drag leaves page 3 alone")
+        drag(page, 2, "bottom", 0, -10)
+        m2 = margins(page, 2)
+        check(near(m2, bottom=25, top=55), f"drag without Shift changes one side only: {m2}")
+
+        # Fixed: one set of margins for all pages, page 2's own margins rest.
+        page.locator("#mode-fixed").check()
+        wait_rendered(page)
+        check(near(margins(page, 2), top=15, left=15, right=15, bottom=15), "Fixed: page 2 uses the defaults")
+        check("ruhen" in status(page), f"Fixed: status mentions resting margins: {status(page)!r}")
+        check(not page.locator("#sel-inputs").is_visible(), "Fixed: per-page inputs hidden")
+        page.screenshot(path=f"{OUT}/fixed.png", clip={"x": 0, "y": 0, "width": 1100, "height": 140})
+        drag(page, 3, "top", 0, 10, shift=True)
+        last = int(re.match(r"(\d+)", status(page)).group(1))
+        for n in (1, 2, last):
+            check(near(margins(page, n), top=25, bottom=25, left=15), f"Fixed: drag on page 3 set page {n}")
+        check(page.locator("#def-top").input_value() == "25", "Fixed: defaults updated in the toolbar")
+        page.locator("#def-top").fill("15")
+        page.locator("#def-top").dispatch_event("change")
+        wait_rendered(page)
+        page.locator("#def-bottom").fill("15")
+        page.locator("#def-bottom").dispatch_event("change")
+        wait_rendered(page)
+
+        # Back to Individual: page 2's own margins apply again.
+        page.locator("#mode-individual").check()
+        wait_rendered(page)
+        m2 = margins(page, 2)
+        check(near(m2, top=55, left=30, right=30, bottom=25), f"Individual: page 2 restored: {m2}")
+        check(near(margins(page, 1), top=15, bottom=15), "Individual: page 1 back on defaults")
 
         # Printing: page count and sizes of the PDF match the pagination.
         n1 = int(re.match(r"(\d+)", status(page)).group(1))

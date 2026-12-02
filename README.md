@@ -17,20 +17,24 @@ Nach einem `git pull` auf `chrome://extensions` bei der Erweiterung auf ↻ klic
 
 1. Die Seite öffnen, die gedruckt werden soll, und auf das Symbol der Erweiterung klicken.
 2. Die Seite wird umbrochen (Status oben rechts, z. B. „24 Seiten“). Jede Seite zeigt ihren Satzspiegel gestrichelt.
-3. **Ziehen:** Die gestrichelte Linie oben, unten, links oder rechts einer Seite mit der Maus verschieben. Ein Hinweis zeigt den Wert in mm. Beim Loslassen wird neu umbrochen. Mit Esc bricht man das Ziehen ab, ein Doppelklick auf eine Linie setzt sie auf den Standard zurück.
-4. **Werte eintippen:** Ein Klick auf eine Seite wählt sie aus (blauer Rahmen). Ihre Ränder stehen in der ersten Zeile der Leiste und lassen sich dort auch tippen.
+3. **Modus** (links oben in der Leiste):
+   - **Individual:** Jede Seite hat ihre eigenen Ränder. Das ist der Standard.
+   - **Fixed:** Ein Satz Ränder für alle Seiten, wie in Chromes Druckdialog. Ziehen an irgendeiner Seite setzt die Ränder aller Seiten. Die Einzelwerte aus Individual bleiben gespeichert, wirken aber nicht; die Statuszeile nennt, wie viele ruhen. Zurück auf Individual gelten sie wieder.
+4. **Ziehen:** Die gestrichelte Linie oben, unten, links oder rechts einer Seite mit der Maus verschieben. Ein Hinweis zeigt den Wert in mm. Beim Loslassen wird neu umbrochen. Mit Esc bricht man das Ziehen ab, ein Doppelklick auf eine Linie setzt sie auf den Standard zurück (nur Individual).
+   - **Mit Shift symmetrisch:** Wer beim Ziehen Shift hält (auch erst nach dem Drücken der Maustaste), stellt den gegenüberliegenden Rand gleich ein: rechts zieht links mit, oben zieht unten mit. Der Hinweis zeigt dann z. B. „Rechts = Links: 30 mm“. Entscheidend ist, ob Shift beim Loslassen gedrückt ist; vorher losgelassen, springt die Gegenseite auf ihren alten Wert zurück.
+5. **Werte eintippen** (Individual): Ein Klick auf eine Seite wählt sie aus (blauer Rahmen). Ihre Ränder stehen in der ersten Zeile der Leiste und lassen sich dort auch tippen.
    - „Standard“ nimmt die eigenen Ränder der Seite zurück.
    - „Ab hier für alle“ gibt allen folgenden Seiten dieselben Ränder.
-5. **Alle Seiten:** Die zweite Zeile enthält die Standardränder, das Papierformat (A4, A5, A3, Letter, Legal) und „Quer“. „Eigene Ränder löschen“ nimmt alle Einzelwerte zurück.
-6. **Drucken …** öffnet Chromes Druckdialog. Dort einstellen:
+6. **Alle Seiten:** Die zweite Zeile enthält die Standardränder, das Papierformat (A4, A5, A3, Letter, Legal) und „Quer“. „Eigene Ränder löschen“ nimmt alle Einzelwerte zurück.
+7. **Drucken …** öffnet Chromes Druckdialog. Dort einstellen:
    - Ränder **„Standard“** (die Ränder stecken schon in den Seiten)
    - Skalierung **100 %**
    - „Hintergrundgrafiken“ nach Wunsch
 
    Ziel „Als PDF speichern“ ergibt ein PDF.
-7. **Schließen** lädt die Seite neu, wie sie vorher war.
+8. **Schließen** lädt die Seite neu, wie sie vorher war.
 
-Die Einstellungen werden je Adresse gespeichert (`chrome.storage.local`). Beim nächsten Aufruf derselben Seite sind sie wieder da.
+Die Einstellungen werden samt Modus je Adresse gespeichert (`chrome.storage.local`). Beim nächsten Aufruf derselben Seite sind sie wieder da.
 
 **Ränder gehören zur Seitennummer, nicht zum Inhalt.** Hat Seite 5 eigene Ränder und rückt durch eine Änderung auf Seite 2 anderer Text auf Seite 5, behält Seite 5 ihre Ränder. Am besten von vorn nach hinten arbeiten.
 
@@ -44,8 +48,8 @@ Die Einstellungen werden je Adresse gespeichert (`chrome.storage.local`). Beim n
   Danach ersetzt der Editor die Seite durch die Vorschau.
 - **Bei jedem Umbruch:**
   - Der Editor wertet die `@media`-Regeln aus, wie Chrome es beim Drucken täte: Medientyp `print`, Breite des Satzspiegels. Er prüft das in einem unsichtbaren iframe in dieser Größe. Paged.js würde sonst alle `@media`-Regeln außer `print` verwerfen, und Seiten mit `min-width`-Regeln kämen in ihrer Handy-Ansicht.
-  - Er hängt `@page { size; margin }` und je Seite `@page :nth(n) { margin }` an.
-  - Er lässt Paged.js in einen unsichtbaren Container umbrechen und tauscht ihn erst danach gegen die alte Vorschau. So springt nichts.
+  - Er hängt `@page { size; margin }` an, im Modus Individual dazu je Seite `@page :nth(n) { margin }`.
+  - Er lässt Paged.js in einen unsichtbaren Container umbrechen und tauscht ihn erst danach gegen die alte Vorschau. So springt nichts. Vorher meldet er die Größenbeobachter der alten Seiten ab; die neuen Stile verändern auch die alten Seiten, und deren Nachumbruch scheiterte sonst an Inhalt, den es nicht mehr gibt.
 - **Zwei Fehler in Paged.js 0.4.3** umgeht `editor.js`, ohne `vendor/paged.js` zu ändern:
   - Selektoren wie `tr:nth-of-type(2n+1)` löschte Paged.js doppelt und brach ab.
   - Verschachteltes `@media` in CSS-Nesting ließ Paged.js abstürzen.
@@ -72,6 +76,7 @@ tests/run.sh        # braucht Docker; auf dem gang-hub: DOCKER_CONTEXT=rootless 
 Der Test läuft im Playwright-Image `mcr.microsoft.com/playwright/python:v1.57.0-noble` mit Chromium. Er lädt die Erweiterung, öffnet `tests/site/fixture.html` (dazu ein zweiter Server für ein Stylesheet fremder Herkunft) und startet den Editor über dieselbe Funktion wie der Klick auf das Symbol. Danach:
 
 - zieht er den oberen Rand von Seite 2 um 40 mm und prüft den Umbruch, die Leiste und das gespeicherte Ergebnis nach dem Neuladen;
+- zieht er mit Shift (gedrückt nach der Maustaste) und ohne, wechselt zu Fixed, zieht dort an Seite 3 und prüft alle Seiten, wechselt zurück zu Individual und prüft, dass die Einzelwerte wieder gelten;
 - druckt er per `page.pdf()` und vergleicht Seitenzahl, Format und die Lage der ersten Zeile.
 
-Ein Bildschirmfoto landet in `tests/out/editor.png`.
+Bildschirmfotos landen in `tests/out/` (`editor.png`, `fixed.png` mit der Leiste im Modus Fixed).
