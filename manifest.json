@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Page Margins",
+  "name": "Margo",
   "version": "0.1.0",
   "description": "Drag the print margins of every page separately, watch the text reflow, then print.",
   "action": {

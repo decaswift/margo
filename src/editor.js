@@ -1,12 +1,12 @@
-// Page Margins editor. background.js injects it after vendor/paged.js (global
+// Margo editor. background.js injects it after vendor/paged.js (global
 // `Paged`). It snapshots the page, paginates the snapshot with Paged.js and
 // draws a draggable margin box on every page. Releasing a handle stores the
 // margins for that page number as `@page :nth(n)` and paginates again, so the
 // text reflows across the following pages. Printing uses Chrome's own dialog.
 (() => {
   "use strict";
-  if (window.__pageMargins) return;
-  window.__pageMargins = true;
+  if (window.__margo) return;
+  window.__margo = true;
 
   const MM = 96 / 25.4; // CSS px per millimetre
   const SIZES = {
@@ -17,8 +17,8 @@
   const LABELS = { top: "Oben", right: "Rechts", bottom: "Unten", left: "Links" };
   const OPPOSITE = { top: "bottom", bottom: "top", left: "right", right: "left" };
   const MIN_CONTENT_MM = 20;
-  const STORE_KEY = "page-margins:" + location.origin + location.pathname + location.search;
-  const UI_ATTR = "data-page-margins-ui";
+  const STORE_KEY = "margo:" + location.origin + location.pathname + location.search;
+  const UI_ATTR = "data-margo-ui";
   const hasExtensionApi = typeof chrome !== "undefined" && Boolean(chrome.runtime?.id);
 
   const state = {
@@ -51,7 +51,7 @@
   // both rewrites stay registered, so the second failure can be ignored.
   for (const Handler of Paged.registeredHandlers) {
     const onRule = Handler.prototype.onRule;
-    if (!onRule || onRule.pageMarginsPatched) continue;
+    if (!onRule || onRule.margoPatched) continue;
     Handler.prototype.onRule = function (...args) {
       try {
         return onRule.apply(this, args);
@@ -59,17 +59,17 @@
         if (!/doesn't belong to list/.test(err?.message)) throw err;
       }
     };
-    Handler.prototype.onRule.pageMarginsPatched = true;
+    Handler.prototype.onRule.margoPatched = true;
   }
   // Nested `@media` inside a style rule (CSS nesting) has no parsed prelude;
   // PrintMedia then crashes on `undefined.includes`. Keep such rules.
   for (const Handler of Paged.registeredHandlers) {
     const getMediaName = Handler.prototype.getMediaName;
-    if (!getMediaName || getMediaName.pageMarginsPatched) continue;
+    if (!getMediaName || getMediaName.margoPatched) continue;
     Handler.prototype.getMediaName = function (node) {
       return getMediaName.call(this, node) ?? ["all"];
     };
-    Handler.prototype.getMediaName.pageMarginsPatched = true;
+    Handler.prototype.getMediaName.margoPatched = true;
   }
 
   // ---------- snapshot of the page ----------
@@ -122,7 +122,7 @@
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       return await r.text();
     } catch (err) {
-      console.warn("page-margins: stylesheet not readable", url, err);
+      console.warn("margo: stylesheet not readable", url, err);
       return null;
     }
   }
@@ -289,7 +289,7 @@
   function scheduleRender() {
     if (rendering) { pending = true; return; }
     render().catch((err) => {
-      console.error("page-margins:", err);
+      console.error("margo:", err);
       setStatus("Fehler beim Umbruch: " + err.message);
     });
   }
@@ -684,7 +684,7 @@
   }
 
   init().catch((err) => {
-    console.error("page-margins:", err);
+    console.error("margo:", err);
     setStatus("Fehler: " + err.message);
   });
 })();

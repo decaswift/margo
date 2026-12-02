@@ -1,15 +1,15 @@
-# Page Margins: Druckränder je Seite in Chrome
+# Margo: Druckränder je Seite in Chrome
 
-Chrome-Erweiterung, mit der man beim Drucken einer Webseite die Ränder **jeder Seite einzeln** mit der Maus zieht. Der Text bricht dabei neu um: Mehr Rand oben auf Seite 2 schiebt Inhalt auf Seite 3. Gedruckt wird danach über Chromes eigenen Druckdialog, auf Papier oder als PDF.
+Margo (lateinisch *margo*, der Rand) ist eine Chrome-Erweiterung, mit der man beim Drucken einer Webseite die Ränder **jeder Seite einzeln** mit der Maus zieht. Der Text bricht dabei neu um: Mehr Rand oben auf Seite 2 schiebt Inhalt auf Seite 3. Gedruckt wird danach über Chromes eigenen Druckdialog, auf Papier oder als PDF.
 
 Chrome selbst kennt nur Ränder für das ganze Dokument („Benutzerdefiniert“ im Druckdialog); CSS könnte Seiten einzeln ansprechen (`@page :nth(3)`), Chrome unterstützt das aber nicht. Die Erweiterung umbricht die Seite deshalb selbst mit [Paged.js](https://pagedjs.org) 0.4.3 (MIT, `vendor/`), das `:nth()` beherrscht, und zeigt das Ergebnis als Seitenvorschau.
 
 ## Installieren
 
-1. Repo klonen.
+1. Repo klonen: `git clone git@github.com:decaswift/margo.git`.
 2. In Chrome `chrome://extensions` öffnen und rechts oben den **Entwicklermodus** einschalten.
 3. **Entpackte Erweiterung laden** und den Ordner des Repos wählen.
-4. Das Puzzle-Symbol in der Leiste öffnen und „Page Margins“ anheften.
+4. Das Puzzle-Symbol in der Leiste öffnen und „Margo“ anheften.
 
 Nach einem `git pull` auf `chrome://extensions` bei der Erweiterung auf ↻ klicken.
 
