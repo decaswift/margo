@@ -166,7 +166,7 @@ def main():
             profile,
             channel="chromium",
             headless=True,
-            viewport={"width": 1100, "height": 1000},
+            viewport={"width": 1400, "height": 1000},
             args=[f"--disable-extensions-except={EXT}", f"--load-extension={EXT}"],
         )
         page = ctx.new_page()
@@ -241,7 +241,7 @@ def main():
         check(near(m2, bottom=25, top=55), f"drag without Shift changes one side only: {m2}")
 
         # Fixed: one set of margins for all pages, page 2's own margins rest.
-        page.locator("#mode-fixed").check()
+        page.locator("label:has(#mode-fixed)").click()
         wait_rendered(page)
         check(near(margins(page, 2), top=15, left=15, right=15, bottom=15), "Fixed: page 2 uses the defaults")
         check("ruhen" in status(page), f"Fixed: status mentions resting margins: {status(page)!r}")
@@ -260,11 +260,26 @@ def main():
         wait_rendered(page)
 
         # Back to Individual: page 2's own margins apply again.
-        page.locator("#mode-individual").check()
+        page.locator("label:has(#mode-individual)").click()
         wait_rendered(page)
         m2 = margins(page, 2)
         check(near(m2, top=55, left=30, right=30, bottom=25), f"Individual: page 2 restored: {m2}")
         check(near(margins(page, 1), top=15, bottom=15), "Individual: page 1 back on defaults")
+
+        # Coupling: with "links und rechts gleich" a typed left margin sets the right one too.
+        page.locator('.pm-overlay[data-page="2"]').click(position={"x": 200, "y": 300})
+        page.locator("#link-lr").check()
+        page.locator("#sel-left").fill("22")
+        page.locator("#sel-left").dispatch_event("change")
+        page.wait_for_function("""() => { const p = document.querySelectorAll('.pm-root .pagedjs_page')[1];
+            const a = p.querySelector('.pagedjs_area').getBoundingClientRect(), r = p.getBoundingClientRect();
+            return Math.abs((r.right - a.right) * 25.4 / 96 - 22) < 0.6; }""", timeout=60000)
+        wait_rendered(page)
+        check(near(margins(page, 2), left=22, right=22), f"coupled left and right: {margins(page, 2)}")
+        check(page.locator(".chain-lr").first.get_attribute("aria-pressed") == "true", "chain button shows the coupling")
+        page.locator("#link-lr").uncheck()
+        fonts = page.evaluate("() => ['Margo Garamond', 'Margo Plex'].map(f => document.fonts.check(`16px '${f}'`))")
+        check(fonts == [True, True], f"bundled fonts loaded: {fonts}")
 
         # Printing: page count and sizes of the PDF match the pagination.
         n1 = int(re.match(r"(\d+)", status(page)).group(1))
