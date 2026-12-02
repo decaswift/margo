@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Build the Chrome Web Store package: dist/margo-<version>.zip.
+
+Only what the extension needs goes in (allowlist below); every file the
+manifest or the service worker names must exist, and nothing outside the
+allowlist may slip in. Standard library only.
+
+  tools/package.py                      build from manifest.json's version
+  tools/package.py --set-version 0.2.0  write the version to manifest.json first
+  tools/package.py --unpacked DIR       also extract the package to DIR (tests)
+"""
+import argparse
+import fnmatch
+import json
+import re
+import shutil
+import sys
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+INCLUDE = [
+    "manifest.json",
+    "src/*.js",
+    "src/*.html",
+    "vendor/paged.min.js",
+    "vendor/PAGEDJS-LICENSE.md",
+    "fonts/*.woff2",
+    "fonts/OFL-*.txt",
+    "icons/icon-*.png",
+]
+VERSION = re.compile(r"^\d+(\.\d+){0,3}$")
+
+
+def files():
+    out = []
+    for path in sorted(p for p in ROOT.rglob("*") if p.is_file() and ".git" not in p.parts):
+        rel = path.relative_to(ROOT).as_posix()
+        if any(fnmatch.fnmatchcase(rel, pat) for pat in INCLUDE):
+            out.append(rel)
+    return out
+
+
+def referenced(manifest):
+    """Paths the manifest and the service worker load."""
+    refs = set(manifest.get("icons", {}).values())
+    refs |= set(manifest.get("action", {}).get("default_icon", {}).values())
+    refs.add(manifest["background"]["service_worker"])
+    for war in manifest.get("web_accessible_resources", []):
+        refs |= {r for r in war["resources"] if "*" not in r}
+    background = (ROOT / manifest["background"]["service_worker"]).read_text()
+    for block in re.findall(r"files:\s*\[([^\]]*)\]", background):
+        refs |= set(re.findall(r'"([^"]+)"', block))
+    return refs
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--set-version")
+    ap.add_argument("--unpacked")
+    ap.add_argument("--dist", default=str(ROOT / "dist"))
+    args = ap.parse_args()
+
+    manifest_path = ROOT / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    if args.set_version:
+        if not VERSION.match(args.set_version):
+            sys.exit(f"version must be 1 to 4 numbers separated by dots: {args.set_version}")
+        manifest["version"] = args.set_version
+        manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
+    version = manifest["version"]
+
+    included = files()
+    missing = sorted(r for r in referenced(manifest) if r not in included)
+    if missing:
+        sys.exit(f"referenced but not packaged: {missing}")
+
+    dist = Path(args.dist)
+    dist.mkdir(parents=True, exist_ok=True)
+    target = dist / f"margo-{version}.zip"
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+        for rel in included:
+            zf.write(ROOT / rel, rel)
+    size = target.stat().st_size
+    print(f"{target} ({len(included)} files, {size / 1024:.0f} KB)")
+
+    if args.unpacked:
+        out = Path(args.unpacked)
+        if out.exists():
+            shutil.rmtree(out)
+        with zipfile.ZipFile(target) as zf:
+            zf.extractall(out)
+        print(f"unpacked to {out}")
+
+
+if __name__ == "__main__":
+    main()

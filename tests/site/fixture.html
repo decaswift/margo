@@ -5,7 +5,8 @@
 <title>Testseite</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="local.css">
-<link rel="stylesheet" href="http://localhost:8001/remote.css">
+<link rel="stylesheet" href="http://127.0.0.1:8001/remote.css">
+<link rel="stylesheet" href="http://127.0.0.1:8002/blocked.css">
 <style>
   @media screen { .screen-only { color: red; } }
   @media print { .print-hidden { display: none; } }
@@ -14,6 +15,7 @@
 <body>
 <nav class="print-hidden">Navigation (beim Druck ausgeblendet)</nav>
 <h1>Testseite für Ränder je Seite</h1>
+<p><span class="blocked-check">Gestaltung von einem Server ohne CORS</span></p>
 <table><tr><td>Zeile 1</td></tr><tr><td>Zeile 2</td></tr><tr><td>Zeile 3</td></tr></table>
 <h2>Abschnitt 1</h2>
 <p>Absatz 1. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. </p>

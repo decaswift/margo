@@ -1,5 +1,6 @@
-// Service worker: starts the editor in the active tab and fetches
-// cross-origin stylesheets the page itself may not read (CORS).
+// Service worker: starts the editor in the active tab (activeTab: the click
+// on the toolbar icon grants access to that tab), fetches stylesheets of
+// other servers the page itself may not read, and hands the editor its fonts.
 
 async function startEditor(tabId) {
   const [{ result: running }] = await chrome.scripting.executeScript({
@@ -36,7 +37,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
   if (msg?.type !== "fetch-css") return false;
-  fetch(msg.url, { credentials: "include" })
+  // Without a host permission this is a CORS request and succeeds only where
+  // the server allows it; with the user's permission for that server, always.
+  fetch(msg.url, { credentials: "omit" })
     .then((r) => (r.ok ? r.text() : Promise.reject(new Error(`HTTP ${r.status}`))))
     .then((text) => sendResponse({ text }))
     .catch((err) => sendResponse({ error: String(err) }));

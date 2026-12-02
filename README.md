@@ -46,12 +46,14 @@ Die Einstellungen werden samt Modus und Kopplung je Adresse gespeichert (`chrome
 EB Garamond für Marke, Seitenzahlen und die Werte im Prüfbogen, IBM Plex Sans für Bedienung und Beschriftungen: Buchgestaltung und Messwerkzeug, also das, was Margo tut. Gewählt am 02.12.2026 aus zehn Paarungen mit gleichem Aufbau.
 
 - Beide Schriften liegen als woff2 in `fonts/` (Latin und Latin-Ext, zusammen etwa 370 KB), mit ihren Lizenzen (SIL Open Font License, `fonts/OFL-*.txt`).
-- Margo lädt sie mit der FontFace-Schnittstelle aus den eigenen Dateien und meldet sie unter eigenen Namen an („Margo Garamond“, „Margo Plex“). So kann weder die Content-Security-Policy einer Seite sie blockieren noch eine Schrift der Seite sie überdecken. Fehlen sie, greifen Georgia und die Systemschrift.
+- Margo lädt sie mit der FontFace-Schnittstelle und meldet sie unter eigenen Namen an („Margo Garamond“, „Margo Plex“). So kann weder die Content-Security-Policy einer Seite sie blockieren noch eine Schrift der Seite sie überdecken. Die Bytes holt der Editor beim Service Worker; die Dateien sind nicht `web_accessible`, eine Seite kann also nicht an ihnen erkennen, dass Margo installiert ist. Fehlen sie, greifen Georgia und die Systemschrift.
 - Überall Versal- und Tabellenziffern, damit Werte beim Ändern stehen bleiben.
 
 ## Wie es funktioniert
 
-- `src/background.js` (Service Worker): Der Klick auf das Symbol spielt `vendor/paged.js` und `src/editor.js` in den Tab ein. Der Service Worker lädt außerdem Stylesheets fremder Herkunft, die die Seite selbst nicht lesen darf (CORS). Dafür braucht die Erweiterung Zugriff auf alle Adressen (`host_permissions`).
+- **Berechtigungen:** nur `activeTab`, `scripting` und `storage`. Der Klick auf das Symbol gibt Margo Zugriff auf diesen einen Tab; Zugriff auf alle Adressen braucht die Erweiterung nicht, und der Store prüft sie deshalb nicht gesondert.
+- `src/background.js` (Service Worker): Der Klick auf das Symbol spielt `vendor/paged.min.js` (Paged.js 0.4.3 minimiert, 503 statt 921 KB) und `src/editor.js` in den Tab ein. Der Service Worker liefert dem Editor die Schriften und lädt Stylesheets fremder Herkunft, die die Seite selbst nicht lesen darf, ohne Cookies (`credentials: "omit"`).
+- **Stylesheets anderer Server:** Erlaubt ihr Server das (CORS), liest der Editor sie selbst. Sonst holt sie der Service Worker, aber nur mit Zugriff auf diesen Server (`optional_host_permissions`). Fehlt er, zeigt die Leiste einen Hinweis mit den Servern und dem Knopf „Zugriff erlauben“. Der Knopf steckt in einer Seite der Erweiterung (`src/permission.html`) als iframe, weil Chrome optionale Rechte nur nach einem Klick in einer eigenen Seite vergibt. Nach dem Erlauben lädt der Editor die Stylesheets und bricht neu um; ohne druckt Margo ohne diese Gestaltung. Das Recht gilt für den Server dauerhaft und lässt sich in `chrome://extensions` wieder entziehen.
 - `src/editor.js` macht beim Start einen Schnappschuss der Seite:
   - Inhalt von `<body>` ohne Skripte, dazu der aktuelle Stand von Formularfeldern; Canvas wird zum Bild.
   - alle Stylesheets in Dokumentreihenfolge, `@import` aufgelöst.
@@ -65,7 +67,7 @@ EB Garamond für Marke, Seitenzahlen und die Werte im Prüfbogen, IBM Plex Sans 
   - Ein Element einer Flexbox oder eines Grids verschiebt Paged.js nur als Ganzes, teilen kann es dieses Element nicht. Ist ein Element höher als 150 px und hat der Container nur dieses eine Element oder ordnet er seine Elemente untereinander an (spaltenweise Flexbox), wird der Container ein normaler Block; `gap` und Zentrierung bleiben als Abstände erhalten. Kürzere Container (Kopfzeilen, Menüs) behalten ihr Layout.
   - Den unteren Innenabstand eines Containers (dort 225 px) rechnet Paged.js auf jeder Seite mit, über die der Container reicht. Ab 24 px wird er deshalb zu einem leeren Block am Ende des Containers.
   - Elemente mit `position: fixed` setzt Paged.js ohne Bezugsrahmen auf jede Seite, sie landen in der linken oberen Ecke. Margo lässt sie weg oder setzt sie (Haken „Fixierte Elemente“) in den Satzspiegel jeder Seite.
-- **Zwei Fehler in Paged.js 0.4.3** umgeht `editor.js`, ohne `vendor/paged.js` zu ändern:
+- **Zwei Fehler in Paged.js 0.4.3** umgeht `editor.js`, ohne `vendor/paged.min.js` zu ändern (die Klassen tragen dort andere Namen, der Editor erkennt sie am Inhalt ihrer Methoden):
   - Selektoren wie `tr:nth-of-type(2n+1)` löschte Paged.js doppelt und brach ab.
   - Verschachteltes `@media` in CSS-Nesting ließ Paged.js abstürzen.
 
@@ -96,12 +98,21 @@ Code und Kommentare auf Englisch, Doku auf Deutsch.
 tests/run.sh        # braucht Docker; auf dem gang-hub: DOCKER_CONTEXT=rootless tests/run.sh
 ```
 
-Der Test läuft im Playwright-Image `mcr.microsoft.com/playwright/python:v1.57.0-noble` mit Chromium. Er lädt die Erweiterung, öffnet `tests/site/fixture.html` (dazu ein zweiter Server für ein Stylesheet fremder Herkunft) und startet den Editor über dieselbe Funktion wie der Klick auf das Symbol. Danach:
+Der Test baut zuerst das Paket (wie für den Store) und lädt dessen entpackten Inhalt, nicht den Arbeitsordner; fehlt dem Paket eine Datei, fällt das hier auf. Nur die Testkopie bekommt Zugriff auf `http://localhost/*`, weil ein Test nicht auf das Symbol klicken kann. Er läuft im Playwright-Image `mcr.microsoft.com/playwright/python:v1.57.0-noble` mit Chromium, öffnet `tests/site/fixture.html` und startet den Editor über dieselbe Funktion wie der Klick auf das Symbol. Stylesheets fremder Herkunft kommen von `127.0.0.1`: Port 8001 mit CORS (muss ohne Rückfrage gelten), Port 8002 ohne (muss den Hinweis „Zugriff erlauben“ zeigen). Danach:
 
 - zieht er den oberen Rand von Seite 2 um 40 mm und prüft den Umbruch, die Leiste und das gespeicherte Ergebnis nach dem Neuladen;
 - öffnet er `tests/site/builder.html` (Aufbau wie ein Seitenbaukasten) und prüft, dass die Seiten gefüllt sind, der Text im Flex-Container umbricht, die Kopfzeile ihr Layout behält und der fixierte Knopf nur mit Haken erscheint, dann einmal je Seite unten links;
 - zieht er mit Shift (gedrückt nach der Maustaste) und ohne, wechselt zu „Alle Seiten gleich“, zieht dort an Seite 3 und prüft alle Seiten, wechselt zurück zu „Jede Seite einzeln“ und prüft, dass die Einzelwerte wieder gelten;
-- koppelt er links und rechts, tippt links einen Wert und prüft, dass rechts mitgeht, und prüft, dass die eingepackten Schriften geladen sind;
+- koppelt er links und rechts, tippt links einen Wert und prüft, dass rechts mitgeht, und prüft, dass die eingepackten Schriften geladen sind und eine Seite sie nicht abrufen kann;
 - druckt er per `page.pdf()` und vergleicht Seitenzahl, Format und die Lage der ersten Zeile.
 
 Bildschirmfotos landen in `tests/out/` (`editor.png`, `fixed.png` im Modus „Alle Seiten gleich“).
+
+## Paket für den Chrome Web Store
+
+```bash
+tools/package.py                       # dist/margo-<version>.zip aus der Version in manifest.json
+tools/package.py --set-version 0.2.0   # Version vorher in manifest.json setzen
+```
+
+Ins Paket kommt nur, was die Liste in `tools/package.py` erlaubt (Manifest, `src/`, `vendor/paged.min.js` mit Lizenz, Schriften mit Lizenzen, Icons); jede Datei, die Manifest oder Service Worker nennen, muss darin sein. Stand 0.1.0: 19 Dateien, 487 KB. Die Datei lädt man im Developer Dashboard des Stores hoch; jede neue Fassung braucht eine höhere Version.
