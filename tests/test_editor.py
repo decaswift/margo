@@ -183,7 +183,14 @@ def main():
         nav = page.evaluate("getComputedStyle(document.querySelector('.pm-root nav')).display")
         check(nav == "none", f"@media print rule applied (nav display: {nav})")
         h2 = page.evaluate("getComputedStyle(document.querySelector('.pm-root h2')).color")
-        check(h2 == "rgb(0, 128, 0)", f"cross-origin stylesheet applied via background fetch ({h2})")
+        check(h2 == "rgb(0, 128, 0)", f"stylesheet of another server with CORS applied without asking ({h2})")
+        blocked = page.evaluate("getComputedStyle(document.querySelector('.pm-root .blocked-check')).color")
+        check(blocked != "rgb(1, 2, 3)", f"stylesheet of a server without CORS not read without permission ({blocked})")
+        check(page.locator("#perm").is_visible() and page.locator("#perm-hosts").text_content() == "127.0.0.1:8002",
+              f"proof sheet asks for that server only: {page.locator('#perm-hosts').text_content()!r}")
+        allow = page.frame_locator("#perm-frame").get_by_role("button", name="Zugriff erlauben")
+        allow.wait_for(timeout=10000)
+        check(allow.is_visible(), "permission button loads in its extension frame")
         h1 = page.evaluate("getComputedStyle(document.querySelector('.pm-root h1')).color")
         check(h1 == "rgb(26, 61, 109)", f"same-origin stylesheet applied ({h1})")
         h1s = page.evaluate("(() => { const c = getComputedStyle(document.querySelector('.pm-root h1')); return [c.letterSpacing, c.fontStyle, c.textDecorationLine]; })()")
@@ -280,6 +287,12 @@ def main():
         page.locator("#link-lr").uncheck()
         fonts = page.evaluate("() => ['Margo Garamond', 'Margo Plex'].map(f => document.fonts.check(`16px '${f}'`))")
         check(fonts == [True, True], f"bundled fonts loaded: {fonts}")
+        ext_id = (ctx.service_workers[0].url.split("/")[2])
+        probe = ctx.new_page()  # own tab: the refused fetch logs a console error
+        probe.goto(URL)
+        hidden = probe.evaluate("""async (id) => { try { await fetch(`chrome-extension://${id}/fonts/ebgaramond-normal-latin.woff2`); return false; } catch { return true; } }""", ext_id)
+        probe.close()
+        check(hidden, "web page cannot fetch Margo's font files (not web accessible)")
 
         # Printing: page count and sizes of the PDF match the pagination.
         n1 = int(re.match(r"(\d+)", status(page)).group(1))

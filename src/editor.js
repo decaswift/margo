@@ -47,6 +47,11 @@
   const round = (v) => Math.round(v * 2) / 2;
   const sameMargins = (a, b) => SIDES.every((s) => a[s] === b[s]);
 
+  // vendor/paged.min.js exposes `PagedModule`, the full build `Paged`. The
+  // minified build also shortens class names, so the patches below find the
+  // handlers by their methods and fields, which keep their names.
+  const Paged = globalThis.PagedModule ?? globalThis.Paged;
+
   // Paged.js 0.4.3 bug: the handlers for `:nth-of-type` and for `+` both
   // remove the rule they rewrite, so a selector like `tr:nth-of-type(2n+1)`
   // is removed twice and csstree throws "item doesn't belong to list",
@@ -80,7 +85,8 @@
   // unless wanted; then place them in the content area of each page, like
   // Chrome's own print, which positions them relative to the printable area.
   for (const Handler of Paged.registeredHandlers) {
-    if (Handler.name !== "PositionFixed" || Handler.prototype.afterPageLayout.margoPatched) continue;
+    const layout = Handler.prototype.afterPageLayout;
+    if (!layout || layout.margoPatched || !String(layout).includes("fixedElements")) continue;
     Handler.prototype.afterPageLayout = function (pageElement) {
       if (!state.printFixed) return;
       const area = pageElement.querySelector(".pagedjs_area");
@@ -200,6 +206,7 @@
     try {
       if (hasExtensionApi) {
         const res = await chrome.runtime.sendMessage({ type: "fetch-css", url });
+        if (res?.error) console.info("margo: stylesheet not readable yet", url, res.error);
         if (res?.error) throw new Error(res.error);
         return res.text;
       }
@@ -216,8 +223,10 @@
     let rules = null;
     try { rules = sheet.cssRules; } catch { /* cross-origin without CORS */ }
     if (!rules) {
+      // Unreadable for now: kept as a placeholder, filled once the user
+      // allows Margo to read that server (see askPermission).
       const text = await fetchCss(href);
-      return text == null ? [] : [{ href, text: wrapMedia(text, medias) }];
+      return [{ href, medias, text: text == null ? null : wrapMedia(text, medias) }];
     }
     const out = [];
     let text = "";
@@ -248,6 +257,38 @@
       out.push(...await readSheet(sheet, document.baseURI, []));
     }
     return out;
+  }
+
+  // ---------- stylesheets of other servers ----------
+  // Margo asks for no host permissions up front. A stylesheet of another
+  // server that neither the page (no `crossorigin`) nor the service worker
+  // (no CORS header) may read needs the user's permission for that server;
+  // the editor offers it in the proof sheet and fills the gap afterwards.
+
+  const blockedOrigins = () => [...new Set(styles.filter((s) => s.text == null).map((s) => new URL(s.href).origin + "/*"))];
+
+  function askPermission() {
+    const origins = blockedOrigins();
+    const box = ui.$("perm");
+    box.hidden = origins.length === 0;
+    if (!origins.length) return;
+    ui.$("perm-hosts").textContent = origins.map((o) => new URL(o.slice(0, -2)).host).join(", ");
+    const nonce = crypto.randomUUID();
+    const frame = ui.$("perm-frame");
+    frame.src = chrome.runtime.getURL("src/permission.html") + "#" + encodeURIComponent(JSON.stringify({ origins, nonce }));
+    const onMessage = async (e) => {
+      if (e.data?.margoPermission !== nonce) return;
+      if (!e.data.granted) return;
+      window.removeEventListener("message", onMessage);
+      for (const s of styles) {
+        if (s.text != null) continue;
+        const text = await fetchCss(s.href);
+        if (text != null) s.text = wrapMedia(text, s.medias);
+      }
+      box.hidden = blockedOrigins().length === 0;
+      scheduleRender();
+    };
+    window.addEventListener("message", onMessage);
   }
 
   function removeOriginalStyles() {
@@ -314,7 +355,7 @@
     const [w, h] = pageSizeMm();
     const d = state.defaults;
     const win = mediaWindow((w - d.left - d.right) * MM, (h - d.top - d.bottom) * MM);
-    return styles.map(({ href, text }) => {
+    return styles.filter((s) => s.text != null).map(({ href, text }) => {
       const sheet = new CSSStyleSheet({ baseURL: href });
       sheet.replaceSync(text);
       return { [href]: flattenRules(sheet.cssRules, win) };
@@ -608,9 +649,11 @@
 
   // ---------- typography ----------
   // EB Garamond (brand, folios, values) and IBM Plex Sans (controls), shipped
-  // with the extension (SIL OFL, fonts/). Loaded from bytes with FontFace, so
-  // a page's Content-Security-Policy for fonts cannot block them. The family
-  // names are Margo's own and cannot clash with the page's fonts.
+  // with the extension (SIL OFL, fonts/). The service worker reads them (they
+  // are not web accessible, so pages cannot detect Margo by them) and they
+  // become FontFaces from bytes, so a page's Content-Security-Policy for fonts
+  // cannot block them. The family names are Margo's own and cannot clash with
+  // the page's fonts.
   const LATIN = "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD";
   const LATIN_EXT = "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF";
   const FONT_FACES = [
@@ -628,7 +671,9 @@
     if (!hasExtensionApi) return;
     const load = FONT_FACES.map(async ([family, file, style, weight, unicodeRange]) => {
       try {
-        const bytes = await (await fetch(chrome.runtime.getURL(file))).arrayBuffer();
+        const res = await chrome.runtime.sendMessage({ type: "font", file });
+        if (res?.error) throw new Error(res.error);
+        const bytes = Uint8Array.from(atob(res.data), (c) => c.charCodeAt(0)).buffer;
         const face = new FontFace(family, bytes, { style, weight, unicodeRange });
         document.fonts.add(await face.load());
       } catch (err) {
@@ -693,7 +738,7 @@
 .pm-pagelabel b { font: 400 72px/.82 ${SERIF}; font-variant-numeric: lining-nums tabular-nums; color: var(--margo-folio); }
 .pm-pagelabel.pm-selected b { color: var(--margo-accent-text); font-weight: 500; }
 .pm-pagelabel small { font: 600 10px/1 ${SANS}; letter-spacing: .16em; text-transform: uppercase; color: var(--margo-muted); margin-top: 10px; }
-.pm-pagelabel em { font: italic 500 15px/1.2 ${SERIF}; color: var(--margo-accent-text); margin-top: 7px; white-space: nowrap; }
+.pm-pagelabel em { font: italic 500 15px/1.15 ${SERIF}; color: var(--margo-accent-text); margin-top: 7px; max-width: 76px; }
 @media screen and (max-width: 1180px) {
   /* no room beside the page: the folio sits above it */
   .pm-root .pagedjs_pages { gap: 64px; }
@@ -771,6 +816,10 @@
   .tag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
   .tag.std { color: var(--muted); } .tag.std::before { background: var(--line); }
   .fold { grid-column: 2; grid-row: 1; border: 0; background: var(--soft); color: var(--muted); width: 30px; height: 30px; border-radius: 50%; font-size: 13px; }
+  .notice { margin: 16px 0 0; padding: 12px 14px 8px; border-radius: 12px; background: var(--soft); border-left: 3px solid var(--accent); }
+  .notice p { margin: 0 0 6px; font-size: 12.5px; line-height: 1.45; }
+  .notice b { font-weight: 600; overflow-wrap: anywhere; }
+  .notice iframe { display: block; width: 100%; height: 48px; border: 0; background: transparent; }
   .box { position: relative; height: 236px; margin: 18px 0 8px; }
   .box .mini { position: absolute; left: 50%; top: 46px; width: 112px; height: 144px; transform: translateX(-50%); background: var(--mini); border: 1px solid var(--line); border-radius: 3px; }
   .box .mini::after { content: ""; position: absolute; left: 12px; right: 10px; top: 17px; bottom: 13px; border: 1.5px dashed var(--accent); border-radius: 2px;
@@ -830,6 +879,10 @@
   <aside class="card" id="card" aria-label="Prüfbogen">
     <div class="head"><h2 id="sel-title"></h2><button class="fold" id="card-toggle" title="Prüfbogen ein- oder ausklappen" aria-expanded="true">–</button><div class="tag" id="sel-tag"></div></div>
     <div class="body">
+      <div class="notice" id="perm" hidden>
+        <p>Ein Teil der Gestaltung liegt auf <b id="perm-hosts"></b>. Margo darf diese Dateien noch nicht lesen; ohne sie fehlen Farben oder Schriften in Vorschau und Druck.</p>
+        <iframe id="perm-frame" title="Margo Zugriff auf diesen Server erlauben"></iframe>
+      </div>
       <div class="box" id="sel-inputs">${BOX_HTML("sel")}</div>
       <details class="sec" id="defaults"><summary>Standard für alle Seiten <em id="def-sum"></em></summary>
         <div class="box" id="def-inputs">${BOX_HTML("def")}</div></details>
@@ -996,6 +1049,7 @@
     removeOriginalStyles();
     await loadFonts();
     buildUi();
+    if (hasExtensionApi) askPermission();
     await render();
   }
 
