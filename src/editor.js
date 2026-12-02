@@ -1,5 +1,5 @@
-// Margo editor. background.js injects it after vendor/paged.js (global
-// `Paged`). It snapshots the page, paginates the snapshot with Paged.js and
+// Margo editor. background.js injects it after vendor/paged.min.js (global
+// `PagedModule`). It snapshots the page, paginates the snapshot with Paged.js and
 // draws a draggable margin box on every page. Releasing a handle stores the
 // margins for that page number as `@page :nth(n)` and paginates again, so the
 // text reflows across the following pages. Printing uses Chrome's own dialog.
@@ -14,12 +14,18 @@
     Letter: [215.9, 279.4], Legal: [215.9, 355.6],
   };
   const SIDES = ["top", "right", "bottom", "left"];
-  const LABELS = { top: "Oben", right: "Rechts", bottom: "Unten", left: "Links" };
+  const hasExtensionApi = typeof chrome !== "undefined" && Boolean(chrome.runtime?.id);
+  // UI texts come from _locales/<lang>/messages.json in Chrome's UI language
+  // (English unless a translation exists). Without the extension API (no
+  // messages) the key itself shows, which keeps a broken lookup visible.
+  const msg = (key, ...subs) => (hasExtensionApi && chrome.i18n.getMessage(key, subs.map(String))) || key;
+  const LANG = hasExtensionApi ? chrome.i18n.getUILanguage() : navigator.language;
+  const attr = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  const LABELS = { top: msg("sideTop"), right: msg("sideRight"), bottom: msg("sideBottom"), left: msg("sideLeft") };
   const OPPOSITE = { top: "bottom", bottom: "top", left: "right", right: "left" };
   const MIN_CONTENT_MM = 20;
   const STORE_KEY = "margo:" + location.origin + location.pathname + location.search;
   const UI_ATTR = "data-margo-ui";
-  const hasExtensionApi = typeof chrome !== "undefined" && Boolean(chrome.runtime?.id);
 
   const state = {
     size: "A4",
@@ -419,7 +425,7 @@
     if (rendering) { pending = true; return; }
     render().catch((err) => {
       console.error("margo:", err);
-      setStatus("Fehler beim Umbruch: " + err.message);
+      setStatus(msg("errorPaginate", err.message));
     });
   }
 
@@ -439,7 +445,7 @@
   async function render() {
     rendering = true;
     pending = false;
-    setStatus("Umbruch läuft …");
+    setStatus(msg("statusPaginating"));
     const anchor = captureAnchor();
     // The pages of the last run watch their size and re-flow on change. The
     // styles of the new run resize them too, and their re-flow then fails on
@@ -455,7 +461,7 @@
     template.innerHTML = contentHtml;
 
     const run = new Paged.Previewer();
-    run.on("page", (page) => setStatus(`Umbruch läuft … Seite ${page.position + 1}`));
+    run.on("page", (page) => setStatus(msg("statusPaginatingPage", page.position + 1)));
     try {
       await run.preview(
         template.content,
@@ -486,9 +492,10 @@
     }
     updateToolbar();
     const custom = Object.keys(state.pages).length;
-    setStatus(`${pages.length} Seiten` + (!custom ? "" : individual()
-      ? `, ${custom} mit eigenen Rändern`
-      : `; eigene Ränder von ${custom} ${custom === 1 ? "Seite" : "Seiten"} ruhen`));
+    const count = (one, many, n) => (n === 1 ? msg(one) : msg(many, n));
+    setStatus(count("statusPagesOne", "statusPages", pages.length) + (!custom ? "" : individual()
+      ? count("statusCustomOne", "statusCustom", custom)
+      : count("statusRestingOne", "statusResting", custom)));
     rendering = false;
     if (pending) scheduleRender();
   }
@@ -522,7 +529,7 @@
     label.className = "pm-pagelabel";
     label.dataset.page = String(n);
     label.classList.toggle("pm-selected", n === selected);
-    label.innerHTML = `<b>${n}</b><small>Seite</small>` + (hasOwnMargins(n) ? `<em>eigene Ränder</em>` : "");
+    label.innerHTML = `<b>${n}</b><small>${msg("folioPage")}</small>` + (hasOwnMargins(n) ? `<em>${msg("ownMargins")}</em>` : "");
     pageEl.appendChild(label);
 
     // The margin values, written into each margin of the page.
@@ -541,8 +548,7 @@
     for (const side of SIDES) {
       const handle = document.createElement("div");
       handle.className = `pm-handle pm-${side}`;
-      handle.title = `${LABELS[side]}: ziehen; Shift kehrt die Kopplung um` +
-        (individual() ? "; Doppelklick setzt den Standard" : "");
+      handle.title = msg("handleTitle", LABELS[side]) + (individual() ? msg("handleTitleDbl") : "");
       handle.addEventListener("pointerdown", (ev) => startDrag(ev, n, side, overlay, margins));
       handle.addEventListener("dblclick", () => {
         if (individual()) setPageMargins(n, { ...margins, [side]: state.defaults[side] });
@@ -553,7 +559,7 @@
     pageEl.appendChild(overlay);
   }
 
-  const mmText = (v) => `${v.toLocaleString("de-DE")} mm`;
+  const mmText = (v) => `${v.toLocaleString(LANG)} mm`;
 
   // Content box and the four values in the middle of their margins.
   function placeMargins(overlay, m, active) {
@@ -761,9 +767,9 @@
   // buttons in the middle couple opposite margins.
   const BOX_HTML = (prefix) => `
     <div class="mini" aria-hidden="true"></div>
-    ${SIDES.map((side) => `<label class="num num-${side}"><span class="sr">${LABELS[side]} in mm</span><input type="number" min="0" step="0.5" id="${prefix}-${side}"><i>mm</i></label>`).join("")}
-    <button class="chain chain-tb" data-link="tb" title="Oben und unten koppeln" aria-label="Oben und unten koppeln">⇅</button>
-    <button class="chain chain-lr" data-link="lr" title="Links und rechts koppeln" aria-label="Links und rechts koppeln">⇄</button>`;
+    ${SIDES.map((side) => `<label class="num num-${side}"><span class="sr">${msg("sideInMm", LABELS[side])}</span><input type="number" min="0" step="0.5" id="${prefix}-${side}"><i>mm</i></label>`).join("")}
+    <button class="chain chain-tb" data-link="tb" title="${attr(msg("chainTb"))}" aria-label="${attr(msg("chainTb"))}">⇅</button>
+    <button class="chain chain-lr" data-link="lr" title="${attr(msg("chainLr"))}" aria-label="${attr(msg("chainLr"))}">⇄</button>`;
 
   const TOOLBAR_HTML = `
 <style>
@@ -865,37 +871,37 @@
 </style>
 <div class="ui">
   <header class="bar">
-    <div class="brand">${LOGO}<b>Margo</b><span>Druckränder je Seite</span></div>
-    <div class="seg" role="radiogroup" aria-label="Ränder gelten für">
-      <label><input type="radio" name="mode" value="fixed" id="mode-fixed">Alle Seiten gleich</label>
-      <label><input type="radio" name="mode" value="individual" id="mode-individual">Jede Seite einzeln</label>
+    <div class="brand">${LOGO}<b>Margo</b><span>${msg("tagline")}</span></div>
+    <div class="seg" role="radiogroup" aria-label="${attr(msg("modeGroup"))}">
+      <label><input type="radio" name="mode" value="fixed" id="mode-fixed">${msg("modeFixed")}</label>
+      <label><input type="radio" name="mode" value="individual" id="mode-individual">${msg("modeIndividual")}</label>
     </div>
     <div class="end">
       <div class="info"><b id="status"></b><br><span id="paper"></span></div>
-      <button class="primary" id="print" title="Chromes Druckdialog öffnen; dort Ränder „Standard“ und 100 % lassen">Drucken …</button>
-      <button class="ghost" id="close" title="Margo schließen und die Seite neu laden">Schließen</button>
+      <button class="primary" id="print" title="${attr(msg("printTitle"))}">${msg("print")}</button>
+      <button class="ghost" id="close" title="${attr(msg("closeTitle"))}">${msg("close")}</button>
     </div>
   </header>
-  <aside class="card" id="card" aria-label="Prüfbogen">
-    <div class="head"><h2 id="sel-title"></h2><button class="fold" id="card-toggle" title="Prüfbogen ein- oder ausklappen" aria-expanded="true">–</button><div class="tag" id="sel-tag"></div></div>
+  <aside class="card" id="card" aria-label="${attr(msg("proofSheet"))}">
+    <div class="head"><h2 id="sel-title"></h2><button class="fold" id="card-toggle" title="${attr(msg("foldTitle"))}" aria-expanded="true">–</button><div class="tag" id="sel-tag"></div></div>
     <div class="body">
       <div class="notice" id="perm" hidden>
-        <p>Ein Teil der Gestaltung liegt auf <b id="perm-hosts"></b>. Margo darf diese Dateien noch nicht lesen; ohne sie fehlen Farben oder Schriften in Vorschau und Druck.</p>
-        <iframe id="perm-frame" title="Margo Zugriff auf diesen Server erlauben"></iframe>
+        <p>${msg("permNotice", '<b id="perm-hosts"></b>')}</p>
+        <iframe id="perm-frame" title="${attr(msg("permFrameTitle"))}"></iframe>
       </div>
       <div class="box" id="sel-inputs">${BOX_HTML("sel")}</div>
-      <details class="sec" id="defaults"><summary>Standard für alle Seiten <em id="def-sum"></em></summary>
+      <details class="sec" id="defaults"><summary>${msg("defaultsAll")} <em id="def-sum"></em></summary>
         <div class="box" id="def-inputs">${BOX_HTML("def")}</div></details>
-      <label class="row switch">Oben und unten gleich<input type="checkbox" id="link-tb"></label>
-      <label class="row switch">Links und rechts gleich<input type="checkbox" id="link-lr"></label>
-      <div class="btns" id="page-btns"><button id="sel-reset" title="Eigene Ränder dieser Seite entfernen">Zurücksetzen</button><button class="dark" id="sel-follow" title="Ränder dieser Seite für alle folgenden übernehmen">Ab hier übernehmen</button></div>
-      <div class="sec"><h3>Papier und Druck</h3>
-        <div class="plain"><span>Format</span><select id="size" aria-label="Papierformat"></select></div>
-        <label class="plain switch">Querformat<input type="checkbox" id="landscape"></label>
-        <label class="plain switch" title="Elemente mit position: fixed, z. B. Cookie-, Chat- oder Barrierefreiheits-Knöpfe, auf jeder Seite mitdrucken">Fixierte Knöpfe der Website mitdrucken<input type="checkbox" id="print-fixed"></label>
-        <button class="link" id="all-reset">Eigene Ränder aller Seiten löschen</button>
+      <label class="row switch">${msg("linkTb")}<input type="checkbox" id="link-tb"></label>
+      <label class="row switch">${msg("linkLr")}<input type="checkbox" id="link-lr"></label>
+      <div class="btns" id="page-btns"><button id="sel-reset" title="${attr(msg("resetTitle"))}">${msg("reset")}</button><button class="dark" id="sel-follow" title="${attr(msg("followTitle"))}">${msg("follow")}</button></div>
+      <div class="sec"><h3>${msg("paperSection")}</h3>
+        <div class="plain"><span>${msg("size")}</span><select id="size" aria-label="${attr(msg("sizeLabel"))}"></select></div>
+        <label class="plain switch">${msg("landscape")}<input type="checkbox" id="landscape"></label>
+        <label class="plain switch" title="${attr(msg("printFixedTitle"))}">${msg("printFixed")}<input type="checkbox" id="print-fixed"></label>
+        <button class="link" id="all-reset">${msg("resetAll")}</button>
       </div>
-      <p class="hint">Gestrichelte Linien auf der Seite ziehen. <kbd>Shift</kbd> kehrt die Kopplung um, <kbd>Esc</kbd> bricht ab, Doppelklick setzt den Standard. Im Druckdialog die Ränder auf „Standard“ und die Skalierung auf 100&nbsp;% lassen.</p>
+      <p class="hint">${msg("hint")}</p>
     </div>
   </aside>
 </div>`;
@@ -1002,19 +1008,19 @@
     if (!individual()) for (const side of SIDES) ui.def[side].value = m[side];
   }
 
-  const roundAll = (m) => SIDES.every((s) => m[s] === m.top) ? `${mmText(m.top)} rundum` : SIDES.map((s) => m[s].toLocaleString("de-DE")).join(" · ") + " mm";
+  const roundAll = (m) => SIDES.every((s) => m[s] === m.top) ? msg("allRound", mmText(m.top)) : SIDES.map((s) => m[s].toLocaleString(LANG)).join(" · ") + " mm";
 
   function updateToolbar() {
     const custom = hasOwnMargins(selected);
     const title = ui.$("sel-title");
     const tag = ui.$("sel-tag");
     if (individual()) {
-      title.innerHTML = `Seite ${selected} <span>von ${measured.length}</span>`;
-      tag.textContent = custom ? "eigene Ränder" : "Standardränder";
+      title.innerHTML = msg("titlePage", selected, measured.length);
+      tag.textContent = custom ? msg("ownMargins") : msg("defaultMargins");
       tag.classList.toggle("std", !custom);
     } else {
-      title.innerHTML = `Alle Seiten <span>${measured.length}</span>`;
-      tag.textContent = "ein Rand für alle Seiten";
+      title.innerHTML = msg("titleAll", measured.length);
+      tag.textContent = msg("oneMarginAll");
       tag.classList.add("std");
     }
     // In "Alle Seiten gleich" the default margins are the only margins.
@@ -1035,7 +1041,7 @@
     ui.$("size").value = state.size;
     ui.$("landscape").checked = state.landscape;
     ui.$("print-fixed").checked = state.printFixed;
-    ui.$("paper").textContent = `${state.size} ${state.landscape ? "quer" : "hoch"}`;
+    ui.$("paper").textContent = `${state.size} ${msg(state.landscape ? "landscapeShort" : "portrait")}`;
   }
 
   function setStatus(text) {
@@ -1055,6 +1061,6 @@
 
   init().catch((err) => {
     console.error("margo:", err);
-    setStatus("Fehler: " + err.message);
+    setStatus(msg("error", err.message));
   });
 })();

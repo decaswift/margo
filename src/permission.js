@@ -7,6 +7,10 @@
 const { origins, nonce } = JSON.parse(decodeURIComponent(location.hash.slice(1)));
 const msg = document.getElementById("msg");
 const allow = document.getElementById("allow");
+const msgText = (key) => chrome.i18n.getMessage(key);
+document.documentElement.lang = chrome.i18n.getUILanguage();
+document.title = "Margo: " + msgText("permAllow");
+allow.textContent = msgText("permAllow");
 
 allow.addEventListener("click", async () => {
   let granted = false;
@@ -15,7 +19,7 @@ allow.addEventListener("click", async () => {
   } catch (err) {
     console.error("margo:", err);
   }
-  msg.textContent = granted ? "Erlaubt." : "Nicht erlaubt; Margo druckt ohne diese Gestaltung.";
+  msg.textContent = msgText(granted ? "permGranted" : "permDenied");
   allow.hidden = granted;
   window.parent.postMessage({ margoPermission: nonce, granted }, "*");
 });

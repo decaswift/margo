@@ -39,6 +39,8 @@ Die Oberfläche heißt intern „Marginalie“: oben eine schlanke Leiste, recht
 
 Die Einstellungen werden samt Modus und Kopplung je Adresse gespeichert (`chrome.storage.local`). Beim nächsten Aufruf derselben Seite sind sie wieder da.
 
+**Sprache:** Margo spricht die Sprache von Chromes Oberfläche, Deutsch oder Englisch; jede andere bekommt Englisch. Zahlen schreibt es nach derselben Sprache (17,5 mm bzw. 17.5 mm).
+
 **Ränder gehören zur Seitennummer, nicht zum Inhalt.** Hat Seite 5 eigene Ränder und rückt durch eine Änderung auf Seite 2 anderer Text auf Seite 5, behält Seite 5 ihre Ränder. Am besten von vorn nach hinten arbeiten.
 
 ## Typografie
@@ -51,6 +53,7 @@ EB Garamond für Marke, Seitenzahlen und die Werte im Prüfbogen, IBM Plex Sans 
 
 ## Wie es funktioniert
 
+- **Texte:** Alle Texte der Oberfläche, die Beschreibung und der Tooltip des Symbols stehen in `_locales/de/messages.json` und `_locales/en/messages.json` (Chromes `chrome.i18n`, `default_locale` ist `en`). Der Editor holt sie mit `msg(schlüssel, …)`; `$1`, `$2` sind Einsetzungen. Wo ein Text HTML enthält (`hint`, `titlePage`), steht das in der englischen Datei unter `description`. Einzahl und Mehrzahl sind eigene Schlüssel (`statusPagesOne`, `statusPages`). `tools/package.py` bricht ab, wenn den Sprachen Schlüssel fehlen, die Einsetzungen nicht übereinstimmen, ein im Code genannter Schlüssel fehlt oder einer unbenutzt ist.
 - **Berechtigungen:** nur `activeTab`, `scripting` und `storage`. Der Klick auf das Symbol gibt Margo Zugriff auf diesen einen Tab; Zugriff auf alle Adressen braucht die Erweiterung nicht, und der Store prüft sie deshalb nicht gesondert.
 - `src/background.js` (Service Worker): Der Klick auf das Symbol spielt `vendor/paged.min.js` (Paged.js 0.4.3 minimiert, 503 statt 921 KB) und `src/editor.js` in den Tab ein. Der Service Worker liefert dem Editor die Schriften und lädt Stylesheets fremder Herkunft, die die Seite selbst nicht lesen darf, ohne Cookies (`credentials: "omit"`).
 - **Stylesheets anderer Server:** Erlaubt ihr Server das (CORS), liest der Editor sie selbst. Sonst holt sie der Service Worker, aber nur mit Zugriff auf diesen Server (`optional_host_permissions`). Fehlt er, zeigt die Leiste einen Hinweis mit den Servern und dem Knopf „Zugriff erlauben“. Der Knopf steckt in einer Seite der Erweiterung (`src/permission.html`) als iframe, weil Chrome optionale Rechte nur nach einem Klick in einer eigenen Seite vergibt. Nach dem Erlauben lädt der Editor die Stylesheets und bricht neu um; ohne druckt Margo ohne diese Gestaltung. Das Recht gilt für den Server dauerhaft und lässt sich in `chrome://extensions` wieder entziehen.
@@ -104,6 +107,7 @@ Der Test baut zuerst das Paket (wie für den Store) und lädt dessen entpackten 
 - öffnet er `tests/site/builder.html` (Aufbau wie ein Seitenbaukasten) und prüft, dass die Seiten gefüllt sind, der Text im Flex-Container umbricht, die Kopfzeile ihr Layout behält und der fixierte Knopf nur mit Haken erscheint, dann einmal je Seite unten links;
 - zieht er mit Shift (gedrückt nach der Maustaste) und ohne, wechselt zu „Alle Seiten gleich“, zieht dort an Seite 3 und prüft alle Seiten, wechselt zurück zu „Jede Seite einzeln“ und prüft, dass die Einzelwerte wieder gelten;
 - koppelt er links und rechts, tippt links einen Wert und prüft, dass rechts mitgeht, und prüft, dass die eingepackten Schriften geladen sind und eine Seite sie nicht abrufen kann;
+- läuft er auf Deutsch (Chromes Sprache `de-DE`) und prüft danach in einem zweiten Browser mit `en-US` die englischen Texte, das englische Zahlenformat und dass weder ein deutsches Wort noch ein roher Schlüssel stehen bleibt (Bild `editor-en.png`);
 - druckt er per `page.pdf()` und vergleicht Seitenzahl, Format und die Lage der ersten Zeile.
 
 Bildschirmfotos landen in `tests/out/` (`editor.png`, `fixed.png` im Modus „Alle Seiten gleich“).
@@ -115,4 +119,4 @@ tools/package.py                       # dist/margo-<version>.zip aus der Versio
 tools/package.py --set-version 0.2.0   # Version vorher in manifest.json setzen
 ```
 
-Ins Paket kommt nur, was die Liste in `tools/package.py` erlaubt (Manifest, `src/`, `vendor/paged.min.js` mit Lizenz, Schriften mit Lizenzen, Icons); jede Datei, die Manifest oder Service Worker nennen, muss darin sein. Stand 0.1.0: 19 Dateien, 487 KB. Die Datei lädt man im Developer Dashboard des Stores hoch; jede neue Fassung braucht eine höhere Version.
+Ins Paket kommt nur, was die Liste in `tools/package.py` erlaubt (Manifest, `_locales/`, `src/`, `vendor/paged.min.js` mit Lizenz, Schriften mit Lizenzen, Icons); jede Datei, die Manifest oder Service Worker nennen, muss darin sein. Stand 0.1.0: 21 Dateien, 490 KB. Die Datei lädt man im Developer Dashboard des Stores hoch; jede neue Fassung braucht eine höhere Version.

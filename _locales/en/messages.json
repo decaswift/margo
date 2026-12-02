@@ -1,0 +1,197 @@
+{
+  "extDescription": {
+    "message": "Drag the print margins of every page separately, watch the text reflow, then print.",
+    "description": "Store description, at most 132 characters"
+  },
+  "actionTitle": {
+    "message": "Edit margins per page",
+    "description": "Tooltip of the toolbar icon"
+  },
+  "tagline": {
+    "message": "Print margins per page",
+    "description": "Small caps next to the logo"
+  },
+  "sideTop": {
+    "message": "Top"
+  },
+  "sideRight": {
+    "message": "Right"
+  },
+  "sideBottom": {
+    "message": "Bottom"
+  },
+  "sideLeft": {
+    "message": "Left"
+  },
+  "sideInMm": {
+    "message": "$1 in mm",
+    "description": "Screen reader label of a margin field; $1 = side"
+  },
+  "chainTb": {
+    "message": "Couple top and bottom"
+  },
+  "chainLr": {
+    "message": "Couple left and right"
+  },
+  "modeGroup": {
+    "message": "Margins apply to"
+  },
+  "modeFixed": {
+    "message": "All pages alike"
+  },
+  "modeIndividual": {
+    "message": "Each page separately"
+  },
+  "print": {
+    "message": "Print …"
+  },
+  "printTitle": {
+    "message": "Open Chrome's print dialog; keep margins at “Default” and scale at 100% there"
+  },
+  "close": {
+    "message": "Close"
+  },
+  "closeTitle": {
+    "message": "Close Margo and reload the page"
+  },
+  "proofSheet": {
+    "message": "Proof sheet",
+    "description": "The panel on the right"
+  },
+  "foldTitle": {
+    "message": "Collapse or expand the proof sheet"
+  },
+  "permNotice": {
+    "message": "Part of the styling is on $1. Margo may not read these files yet; without them, colours or fonts are missing in preview and print.",
+    "description": "$1 = list of servers (HTML element)"
+  },
+  "permFrameTitle": {
+    "message": "Allow Margo to access this server"
+  },
+  "permAllow": {
+    "message": "Allow access",
+    "description": "Button in the notice"
+  },
+  "permGranted": {
+    "message": "Allowed."
+  },
+  "permDenied": {
+    "message": "Not allowed; Margo prints without this styling."
+  },
+  "defaultsAll": {
+    "message": "Default for all pages"
+  },
+  "linkTb": {
+    "message": "Top and bottom equal"
+  },
+  "linkLr": {
+    "message": "Left and right equal"
+  },
+  "reset": {
+    "message": "Reset"
+  },
+  "resetTitle": {
+    "message": "Remove this page's own margins"
+  },
+  "follow": {
+    "message": "Apply from here on"
+  },
+  "followTitle": {
+    "message": "Use this page's margins for all following pages"
+  },
+  "paperSection": {
+    "message": "Paper and printing"
+  },
+  "size": {
+    "message": "Size"
+  },
+  "sizeLabel": {
+    "message": "Paper size"
+  },
+  "landscape": {
+    "message": "Landscape"
+  },
+  "printFixed": {
+    "message": "Print the site's fixed buttons"
+  },
+  "printFixedTitle": {
+    "message": "Print elements with position: fixed, e.g. cookie, chat or accessibility buttons, on every page"
+  },
+  "resetAll": {
+    "message": "Clear the own margins of all pages"
+  },
+  "hint": {
+    "message": "Drag the dashed lines on the page. <kbd>Shift</kbd> inverts the coupling, <kbd>Esc</kbd> cancels, a double click restores the default. In the print dialog, keep margins at “Default” and scale at 100%.",
+    "description": "HTML"
+  },
+  "folioPage": {
+    "message": "Page",
+    "description": "Small word under the page number beside each page"
+  },
+  "ownMargins": {
+    "message": "own margins"
+  },
+  "defaultMargins": {
+    "message": "default margins"
+  },
+  "oneMarginAll": {
+    "message": "one margin for all pages"
+  },
+  "handleTitle": {
+    "message": "$1: drag; Shift inverts the coupling",
+    "description": "$1 = side"
+  },
+  "handleTitleDbl": {
+    "message": "; double click restores the default",
+    "description": "Appended to handleTitle"
+  },
+  "statusPaginating": {
+    "message": "Paginating …"
+  },
+  "statusPaginatingPage": {
+    "message": "Paginating … page $1"
+  },
+  "statusPagesOne": {
+    "message": "1 page"
+  },
+  "statusPages": {
+    "message": "$1 pages"
+  },
+  "statusCustomOne": {
+    "message": ", 1 with own margins"
+  },
+  "statusCustom": {
+    "message": ", $1 with own margins"
+  },
+  "statusRestingOne": {
+    "message": "; own margins of 1 page are idle",
+    "description": "Mode “all pages alike”"
+  },
+  "statusResting": {
+    "message": "; own margins of $1 pages are idle"
+  },
+  "errorPaginate": {
+    "message": "Pagination failed: $1"
+  },
+  "error": {
+    "message": "Error: $1"
+  },
+  "titlePage": {
+    "message": "Page $1 <span>of $2</span>",
+    "description": "HTML"
+  },
+  "titleAll": {
+    "message": "All pages <span>$1</span>",
+    "description": "HTML"
+  },
+  "allRound": {
+    "message": "$1 all round",
+    "description": "$1 = e.g. 15 mm"
+  },
+  "portrait": {
+    "message": "portrait"
+  },
+  "landscapeShort": {
+    "message": "landscape"
+  }
+}

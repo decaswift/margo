@@ -2,7 +2,8 @@
   "manifest_version": 3,
   "name": "Margo",
   "version": "0.1.0",
-  "description": "Drag the print margins of every page separately, watch the text reflow, then print.",
+  "default_locale": "en",
+  "description": "__MSG_extDescription__",
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",
@@ -10,7 +11,7 @@
     "128": "icons/icon-128.png"
   },
   "action": {
-    "default_title": "Ränder je Seite bearbeiten",
+    "default_title": "__MSG_actionTitle__",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png"

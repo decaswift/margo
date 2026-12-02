@@ -43,7 +43,7 @@ def wait_rendered(page):
         """() => {
             const host = document.querySelector('[data-margo-ui=toolbar]');
             const s = host?.shadowRoot.getElementById('status')?.textContent ?? '';
-            return /^\\d+ Seiten/.test(s);
+            return /^\\d+ (Seiten?|pages?)($|[,;])/.test(s);
         }""",
         timeout=60000,
     )
@@ -159,16 +159,51 @@ def check_icons():
     check(ok, f"manifest icons exist with the right sizes: {sorted(named, key=int)}")
 
 
+def launch(p, profile, lang):
+    """Chromium with the extension, UI language `lang` (e.g. de-DE): on Linux
+    Chrome takes it from the environment, the switch covers the rest."""
+    env = dict(os.environ, LANGUAGE=lang.split("-")[0], LANG=lang.replace("-", "_") + ".UTF-8")
+    return p.chromium.launch_persistent_context(
+        profile,
+        channel="chromium",
+        headless=True,
+        locale=lang,
+        env=env,
+        viewport={"width": 1400, "height": 1000},
+        args=[f"--disable-extensions-except={EXT}", f"--load-extension={EXT}", f"--lang={lang}"],
+    )
+
+
+def test_english(p):
+    """English UI: texts from _locales/en, English number format."""
+    with tempfile.TemporaryDirectory() as profile:
+        ctx = launch(p, profile, "en-US")
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(URL)
+        start_editor(ctx, page)
+        check(re.fullmatch(r"\d+ pages", status(page) or "") is not None, f"en: status {status(page)!r}")
+        check(page.locator("#sel-title").text_content().startswith("Page 1 of "), f"en: title {page.locator('#sel-title').text_content()!r}")
+        check(page.locator("#sel-tag").text_content() == "default margins", "en: tag")
+        check(page.locator("label:has(#mode-fixed)").text_content() == "All pages alike", "en: mode switch")
+        allow = page.frame_locator("#perm-frame").get_by_role("button", name="Allow access")
+        allow.wait_for(timeout=10000)
+        check(allow.is_visible(), "en: permission button in English")
+        drag(page, 2, "top", 0, 2.5, check_tip="Top: 17.5 mm")
+        ui_text = page.evaluate("document.querySelector('[data-margo-ui=toolbar]').shadowRoot.textContent + [...document.querySelectorAll('.pm-pagelabel, .pm-value')].map(e => e.textContent).join(' ')")
+        german = [w for w in ("Seite", "Ränder", "Drucken", "Oben", "Prüfbogen", "17,5") if w in ui_text]
+        check(not german, f"en: no German left in the UI: {german}")
+        check(re.search(r"__MSG_|\b(statusPages|titlePage|sideTop)\b", ui_text) is None, "en: no raw message keys")
+        page.screenshot(path=f"{OUT}/editor-en.png")
+        check(not errors, f"en: no page errors: {errors}")
+        ctx.close()
+
+
 def main():
     check_icons()
     with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
-        ctx = p.chromium.launch_persistent_context(
-            profile,
-            channel="chromium",
-            headless=True,
-            viewport={"width": 1400, "height": 1000},
-            args=[f"--disable-extensions-except={EXT}", f"--load-extension={EXT}"],
-        )
+        ctx = launch(p, profile, "de-DE")
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e) + " @ " + (e.stack or "").split("\n")[1:4].__str__()))
@@ -320,6 +355,7 @@ def main():
         check(abs(margins(page, 2)["top"] - 55) < 0.6, "margins of page 2 restored after reload")
         check(not errors, f"no page errors: {errors}")
         ctx.close()
+        test_english(p)
     if failures:
         print(f"{len(failures)} failed")
         sys.exit(1)
