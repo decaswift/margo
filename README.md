@@ -16,7 +16,7 @@ Nach einem `git pull` auf `chrome://extensions` bei der Erweiterung auf ↻ klic
 ## Benutzen
 
 1. Die Seite öffnen, die gedruckt werden soll, und auf das Symbol der Erweiterung klicken.
-2. Die Seite wird umbrochen (Status oben rechts, z. B. „24 Seiten“). Jede Seite zeigt ihren Satzspiegel gestrichelt und in jedem Rand dessen Wert in mm. Werte, die von den Standardrändern abweichen, sind magenta; beim Ziehen sind die gerade geänderten Werte magenta hinterlegt.
+2. Die Seite wird umbrochen (Status oben rechts, z. B. „24 Seiten“). Links neben jeder Seite steht groß ihre Nummer, auf Höhe der oberen Kante. Jede Seite zeigt ihren Satzspiegel gestrichelt und in jedem Rand dessen Wert in mm. Werte, die von den Standardrändern abweichen, sind magenta; beim Ziehen sind die gerade geänderten Werte magenta hinterlegt.
 3. **Modus** (links oben in der Leiste):
    - **Individual:** Jede Seite hat ihre eigenen Ränder. Das ist der Standard.
    - **Fixed:** Ein Satz Ränder für alle Seiten, wie in Chromes Druckdialog. Ziehen an irgendeiner Seite setzt die Ränder aller Seiten. Die Einzelwerte aus Individual bleiben gespeichert, wirken aber nicht; die Statuszeile nennt, wie viele ruhen. Zurück auf Individual gelten sie wieder.

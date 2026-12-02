@@ -473,7 +473,7 @@
 
     const label = document.createElement("div");
     label.className = "pm-pagelabel";
-    label.innerHTML = `<b>Seite ${n}</b>` + (hasOwnMargins(n) ? `<span>eigene Ränder</span>` : "");
+    label.innerHTML = `<b>${n}</b><small>Seite</small>` + (hasOwnMargins(n) ? `<span>eigene Ränder</span>` : "");
     pageEl.appendChild(label);
 
     // The margin values, written into each margin of the page.
@@ -636,10 +636,22 @@
 .pm-value-right { transform: translate(-50%, -50%) rotate(90deg); }
 .pm-custom .pm-value { color: ${ACCENT}; border-color: rgba(228,0,124,.35); }
 .pm-value.pm-active { color: #fff; background: ${ACCENT}; border-color: ${ACCENT}; }
-.pm-pagelabel { position: absolute; bottom: calc(100% + 10px); left: 0; display: flex; gap: 8px; align-items: center;
-  font: 12px/1 system-ui, -apple-system, "Segoe UI", sans-serif; color: #d6d9de; pointer-events: none; }
-.pm-pagelabel b { font-weight: 600; color: #fff; }
-.pm-pagelabel span { color: #fff; background: ${ACCENT}; padding: 3px 7px; border-radius: 999px; font-size: 11px; }
+/* Page number left of the page, level with its top edge: it cannot be
+   mistaken for a caption of the gap between two pages. */
+.pm-pagelabel { position: absolute; top: 0; right: calc(100% + 18px); display: flex; flex-direction: column;
+  align-items: flex-end; gap: 5px; pointer-events: none; text-align: right;
+  font: 12px/1 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.pm-pagelabel b { font-size: 34px; font-weight: 700; color: #fff; line-height: .9; font-variant-numeric: tabular-nums; }
+.pm-pagelabel small { font-size: 11px; font-weight: 600; color: #aeb4bc; letter-spacing: .08em; text-transform: uppercase; }
+.pm-pagelabel span { margin-top: 4px; color: #fff; background: ${ACCENT}; padding: 3px 7px; border-radius: 999px; font-size: 11px; white-space: nowrap; }
+@media screen and (max-width: 1000px) {
+  /* no room beside the page: back above it, close to its top edge */
+  .pm-root .pagedjs_pages { gap: 64px; }
+  .pm-pagelabel { top: auto; right: auto; left: 0; bottom: calc(100% + 8px); flex-direction: row; align-items: baseline; gap: 6px; }
+  .pm-pagelabel b { font-size: 18px; }
+  .pm-pagelabel small { order: -1; }
+  .pm-pagelabel span { margin-top: 0; }
+}
 .pm-tip { display: none; position: absolute; padding: 5px 9px; border-radius: 6px; background: #1f2328; color: #fff;
   font: 600 12px/1 system-ui, -apple-system, "Segoe UI", sans-serif; pointer-events: none; white-space: nowrap;
   box-shadow: 0 4px 14px rgba(0,0,0,.3); }
