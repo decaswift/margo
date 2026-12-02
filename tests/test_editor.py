@@ -213,6 +213,21 @@ def main():
 
         n0 = int(re.match(r"(\d+)", status(page)).group(1))
         check(n0 >= 3, f"paginated into {n0} pages")
+        folio = """() => [document.documentElement.classList.contains('pm-folio-top'),
+            Math.min(...[...document.querySelectorAll('.pm-pagelabel')].map(l => l.getBoundingClientRect().left))]"""
+        top, left = page.evaluate(folio)
+        check(not top and left >= 0, f"1400 px: folio beside the page, fully visible ({left:.0f} px)")
+        page.set_viewport_size({"width": 1280, "height": 1000})
+        page.wait_for_function("() => document.documentElement.classList.contains('pm-folio-top')", timeout=5000)
+        top, left = page.evaluate(folio)
+        check(top and left >= 0, f"1280 px: folio above the page, fully visible ({left:.0f} px)")
+        lab = page.evaluate("""() => { const l = document.querySelectorAll('.pm-pagelabel')[1];
+            const e = document.createElement('em'); e.textContent = 'eigene Ränder'; l.appendChild(e);
+            const [s, b, r] = ['small', 'b', 'em'].map(t => l.querySelector(t).getBoundingClientRect());
+            e.remove(); return [s.right <= b.left, b.right <= r.left, r.height < 24]; }""")
+        check(lab == [True, True, True], f"1280 px: folio reads 'Seite 2 eigene Ränder' in one line: {lab}")
+        page.set_viewport_size({"width": 1400, "height": 1000})
+        page.wait_for_function("() => !document.documentElement.classList.contains('pm-folio-top')", timeout=5000)
         m1 = margins(page, 1)
         check(all(abs(m1[s] - 15) < 0.6 for s in m1), f"default margins 15 mm on page 1: {m1}")
         nav = page.evaluate("getComputedStyle(document.querySelector('.pm-root nav')).display")
