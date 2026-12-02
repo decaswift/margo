@@ -47,6 +47,11 @@
   const round = (v) => Math.round(v * 2) / 2;
   const sameMargins = (a, b) => SIDES.every((s) => a[s] === b[s]);
 
+  // vendor/paged.min.js exposes `PagedModule`, the full build `Paged`. The
+  // minified build also shortens class names, so the patches below find the
+  // handlers by their methods and fields, which keep their names.
+  const Paged = globalThis.PagedModule ?? globalThis.Paged;
+
   // Paged.js 0.4.3 bug: the handlers for `:nth-of-type` and for `+` both
   // remove the rule they rewrite, so a selector like `tr:nth-of-type(2n+1)`
   // is removed twice and csstree throws "item doesn't belong to list",
@@ -80,7 +85,8 @@
   // unless wanted; then place them in the content area of each page, like
   // Chrome's own print, which positions them relative to the printable area.
   for (const Handler of Paged.registeredHandlers) {
-    if (Handler.name !== "PositionFixed" || Handler.prototype.afterPageLayout.margoPatched) continue;
+    const layout = Handler.prototype.afterPageLayout;
+    if (!layout || layout.margoPatched || !String(layout).includes("fixedElements")) continue;
     Handler.prototype.afterPageLayout = function (pageElement) {
       if (!state.printFixed) return;
       const area = pageElement.querySelector(".pagedjs_area");

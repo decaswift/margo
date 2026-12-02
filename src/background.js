@@ -9,7 +9,7 @@ async function startEditor(tabId) {
   if (running) return;
   await chrome.scripting.executeScript({
     target: { tabId },
-    files: ["vendor/paged.js", "src/editor.js"],
+    files: ["vendor/paged.min.js", "src/editor.js"],
   });
 }
 
