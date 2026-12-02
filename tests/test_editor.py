@@ -241,7 +241,7 @@ def main():
         check(near(m2, bottom=25, top=55), f"drag without Shift changes one side only: {m2}")
 
         # Fixed: one set of margins for all pages, page 2's own margins rest.
-        page.locator("#mode-fixed").check()
+        page.locator("label:has(#mode-fixed)").click()
         wait_rendered(page)
         check(near(margins(page, 2), top=15, left=15, right=15, bottom=15), "Fixed: page 2 uses the defaults")
         check("ruhen" in status(page), f"Fixed: status mentions resting margins: {status(page)!r}")
@@ -260,7 +260,7 @@ def main():
         wait_rendered(page)
 
         # Back to Individual: page 2's own margins apply again.
-        page.locator("#mode-individual").check()
+        page.locator("label:has(#mode-individual)").click()
         wait_rendered(page)
         m2 = margins(page, 2)
         check(near(m2, top=55, left=30, right=30, bottom=25), f"Individual: page 2 restored: {m2}")
