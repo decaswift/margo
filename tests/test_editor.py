@@ -144,7 +144,23 @@ def test_builder(ctx):
     page.close()
 
 
+def check_icons():
+    """Every icon the manifest names exists as a PNG of that size."""
+    import json as _json
+    import struct
+    man = _json.load(open(os.path.join(EXT, "manifest.json")))
+    named = dict(man.get("icons", {}), **man.get("action", {}).get("default_icon", {}))
+    ok = bool(named)
+    for size, path in named.items():
+        with open(os.path.join(EXT, path), "rb") as fh:
+            head = fh.read(24)
+        w, h = struct.unpack(">II", head[16:24])
+        ok = ok and head[:8] == b"\x89PNG\r\n\x1a\n" and w == h == int(size)
+    check(ok, f"manifest icons exist with the right sizes: {sorted(named, key=int)}")
+
+
 def main():
+    check_icons()
     with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
         ctx = p.chromium.launch_persistent_context(
             profile,

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 24 24">
+  <!-- Margo: sheet in process magenta (#e4007c, CMYK 0/100/0/0), white dog-ear
+       outlined in a darker shade (#8d004d) so it stays visible on light toolbars,
+       white lowercase m. Source of icon-*.png (render.sh). -->
+  <path fill="#e4007c" d="M6.3 2.5h8.2l5 5v12.2a1.8 1.8 0 0 1-1.8 1.8H6.3a1.8 1.8 0 0 1-1.8-1.8V4.3a1.8 1.8 0 0 1 1.8-1.8z"/>
+  <path fill="#ffffff" stroke="#8d004d" stroke-width="0.9" stroke-linejoin="round" d="M14.5 2.5v3.2a1.8 1.8 0 0 0 1.8 1.8h3.2z"/>
+  <path fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" d="M7.7 17.2V10.8M7.7 12.95a2.15 2.15 0 0 1 4.3 0V17.2M12 12.95a2.15 2.15 0 0 1 4.3 0V17.2"/>
+</svg>

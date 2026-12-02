@@ -70,6 +70,14 @@ Die Einstellungen werden samt Modus je Adresse gespeichert (`chrome.storage.loca
 - **Kein Shadow DOM:** Was eine Seite in Web Components (Shadow DOM) zeichnet, fehlt im Schnappschuss.
 - **Anmeldung beim Laden von Stylesheets:** Der Service Worker schickt die Cookies der Seite mit (`credentials: "include"`).
 
+## Icon
+
+Ein Blatt in Prozess-Magenta (`#e4007c`, CMYK 0/100/0/0) mit weißem m und weißem Eselsohr, das eine dunklere Kontur (`#8d004d`) hat. Ohne Kontur verschwand die Ecke in Chromes heller Leiste. Chrome zeigt ein Icon für hell und dunkel; dieses trägt in beiden und auf den 16 meistgenutzten Themes des Stores (geprüft am 02.12.2026).
+
+- Quelle: `icons/margo.svg`, für 16 px eine eigene Fassung mit größerer Ecke und kräftigeren Strichen (`icons/margo-16.svg`), sonst wird die Ecke dort zu einem Fleck.
+- PNG in 16, 32, 48 und 128 px erzeugt `icons/render.sh` (Docker, Playwright-Image); auf dem gang-hub `DOCKER_CONTEXT=rootless icons/render.sh`.
+- Gewählt aus mehreren Runden: Bei der Suche nach ähnlichen Icons unter rund 300.000 Erweiterungen des Stores war ein helles M auf einer Farbfläche in Blau, Violett und Schwarz häufig, in Magenta selten und nur bei Erweiterungen mit wenigen Nutzern.
+
 ## Entwickeln und testen
 
 Code und Kommentare auf Englisch, Doku auf Deutsch.
