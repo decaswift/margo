@@ -280,6 +280,12 @@ def main():
         page.locator("#link-lr").uncheck()
         fonts = page.evaluate("() => ['Margo Garamond', 'Margo Plex'].map(f => document.fonts.check(`16px '${f}'`))")
         check(fonts == [True, True], f"bundled fonts loaded: {fonts}")
+        ext_id = (ctx.service_workers[0].url.split("/")[2])
+        probe = ctx.new_page()  # own tab: the refused fetch logs a console error
+        probe.goto(URL)
+        hidden = probe.evaluate("""async (id) => { try { await fetch(`chrome-extension://${id}/fonts/ebgaramond-normal-latin.woff2`); return false; } catch { return true; } }""", ext_id)
+        probe.close()
+        check(hidden, "web page cannot fetch Margo's font files (not web accessible)")
 
         # Printing: page count and sizes of the PDF match the pagination.
         n1 = int(re.match(r"(\d+)", status(page)).group(1))
