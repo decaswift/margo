@@ -1,0 +1,634 @@
+// Page Margins editor. background.js injects it after vendor/paged.js (global
+// `Paged`). It snapshots the page, paginates the snapshot with Paged.js and
+// draws a draggable margin box on every page. Releasing a handle stores the
+// margins for that page number as `@page :nth(n)` and paginates again, so the
+// text reflows across the following pages. Printing uses Chrome's own dialog.
+(() => {
+  "use strict";
+  if (window.__pageMargins) return;
+  window.__pageMargins = true;
+
+  const MM = 96 / 25.4; // CSS px per millimetre
+  const SIZES = {
+    A4: [210, 297], A5: [148, 210], A3: [297, 420],
+    Letter: [215.9, 279.4], Legal: [215.9, 355.6],
+  };
+  const SIDES = ["top", "right", "bottom", "left"];
+  const LABELS = { top: "Oben", right: "Rechts", bottom: "Unten", left: "Links" };
+  const OPPOSITE = { top: "bottom", bottom: "top", left: "right", right: "left" };
+  const MIN_CONTENT_MM = 20;
+  const STORE_KEY = "page-margins:" + location.origin + location.pathname + location.search;
+  const UI_ATTR = "data-page-margins-ui";
+  const hasExtensionApi = typeof chrome !== "undefined" && Boolean(chrome.runtime?.id);
+
+  const state = {
+    size: "A4",
+    landscape: false,
+    defaults: { top: 15, right: 15, bottom: 15, left: 15 },
+    pages: {}, // page number -> {top, right, bottom, left} in mm
+  };
+  let selected = 1;
+  let styles = []; // [{href, text}] of the page's CSS, document order
+  let contentHtml = ""; // snapshot of <body>
+  let root = null; // container of the current pagination
+  let renderNodes = []; // <style> elements Paged.js added for `root`
+  let measured = []; // per page: margins in mm as rendered
+  let rendering = false;
+  let pending = false;
+  const ui = {};
+
+  const round = (v) => Math.round(v * 2) / 2;
+  const sameMargins = (a, b) => SIDES.every((s) => a[s] === b[s]);
+
+  // Paged.js 0.4.3 bug: the handlers for `:nth-of-type` and for `+` both
+  // remove the rule they rewrite, so a selector like `tr:nth-of-type(2n+1)`
+  // is removed twice and csstree throws "item doesn't belong to list",
+  // aborting the whole pagination. The rule is already removed by then and
+  // both rewrites stay registered, so the second failure can be ignored.
+  for (const Handler of Paged.registeredHandlers) {
+    const onRule = Handler.prototype.onRule;
+    if (!onRule || onRule.pageMarginsPatched) continue;
+    Handler.prototype.onRule = function (...args) {
+      try {
+        return onRule.apply(this, args);
+      } catch (err) {
+        if (!/doesn't belong to list/.test(err?.message)) throw err;
+      }
+    };
+    Handler.prototype.onRule.pageMarginsPatched = true;
+  }
+  // Nested `@media` inside a style rule (CSS nesting) has no parsed prelude;
+  // PrintMedia then crashes on `undefined.includes`. Keep such rules.
+  for (const Handler of Paged.registeredHandlers) {
+    const getMediaName = Handler.prototype.getMediaName;
+    if (!getMediaName || getMediaName.pageMarginsPatched) continue;
+    Handler.prototype.getMediaName = function (node) {
+      return getMediaName.call(this, node) ?? ["all"];
+    };
+    Handler.prototype.getMediaName.pageMarginsPatched = true;
+  }
+
+  // ---------- snapshot of the page ----------
+
+  function snapshotBody() {
+    const clone = document.body.cloneNode(true);
+    // Carry over live state that cloneNode does not copy.
+    const live = document.body.querySelectorAll("input, textarea, select, canvas");
+    const copies = clone.querySelectorAll("input, textarea, select, canvas");
+    live.forEach((el, i) => {
+      const copy = copies[i];
+      if (!copy) return;
+      if (el instanceof HTMLCanvasElement) {
+        try {
+          const img = document.createElement("img");
+          img.src = el.toDataURL();
+          img.className = el.className;
+          img.style.width = el.offsetWidth + "px";
+          img.style.height = el.offsetHeight + "px";
+          copy.replaceWith(img);
+        } catch { /* tainted canvas: keep it empty */ }
+      } else if (el instanceof HTMLTextAreaElement) {
+        copy.textContent = el.value;
+      } else if (el instanceof HTMLSelectElement) {
+        [...copy.options].forEach((o, j) => o.toggleAttribute("selected", Boolean(el.options[j]?.selected)));
+      } else if (el.type === "checkbox" || el.type === "radio") {
+        copy.toggleAttribute("checked", el.checked);
+      } else if (el.type !== "file" && el.type !== "password") {
+        copy.setAttribute("value", el.value);
+      }
+    });
+    // Styles go through Paged.js separately; scripts must not run again.
+    clone.querySelectorAll("script, noscript, style, link[rel~='stylesheet']").forEach((n) => n.remove());
+    clone.querySelectorAll("img[loading='lazy']").forEach((img) => { img.loading = "eager"; });
+    return clone.innerHTML;
+  }
+
+  function wrapMedia(text, medias) {
+    return medias.reduceRight((t, m) => `@media ${m} {\n${t}\n}`, text);
+  }
+
+  async function fetchCss(url) {
+    try {
+      if (hasExtensionApi) {
+        const res = await chrome.runtime.sendMessage({ type: "fetch-css", url });
+        if (res?.error) throw new Error(res.error);
+        return res.text;
+      }
+      const r = await fetch(url);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return await r.text();
+    } catch (err) {
+      console.warn("page-margins: stylesheet not readable", url, err);
+      return null;
+    }
+  }
+
+  async function readSheet(sheet, href, medias) {
+    let rules = null;
+    try { rules = sheet.cssRules; } catch { /* cross-origin without CORS */ }
+    if (!rules) {
+      const text = await fetchCss(href);
+      return text == null ? [] : [{ href, text: wrapMedia(text, medias) }];
+    }
+    const out = [];
+    let text = "";
+    for (const rule of rules) {
+      if (rule instanceof CSSImportRule) {
+        if (!rule.styleSheet) continue;
+        const inner = rule.media.mediaText ? [...medias, rule.media.mediaText] : medias;
+        out.push(...await readSheet(rule.styleSheet, rule.styleSheet.href || new URL(rule.href, href).href, inner));
+      } else {
+        text += rule.cssText + "\n";
+      }
+    }
+    out.push({ href, text: wrapMedia(text, medias) });
+    return out;
+  }
+
+  async function collectStyles() {
+    const out = [];
+    for (const el of document.querySelectorAll("link[rel~='stylesheet'], style")) {
+      if (el.disabled || el.sheet?.disabled) continue;
+      if (el.tagName === "LINK" && /\balternate\b/i.test(el.rel)) continue;
+      const media = el.media && el.media.trim() !== "all" ? [el.media] : [];
+      const href = el.tagName === "LINK" ? el.href : document.baseURI;
+      if (el.sheet) out.push(...await readSheet(el.sheet, href, media));
+      else if (el.tagName === "STYLE") out.push({ href, text: wrapMedia(el.textContent, media) });
+    }
+    for (const sheet of document.adoptedStyleSheets ?? []) {
+      out.push(...await readSheet(sheet, document.baseURI, []));
+    }
+    return out;
+  }
+
+  function removeOriginalStyles() {
+    document.querySelectorAll("link[rel~='stylesheet'], style").forEach((n) => n.remove());
+    try { document.adoptedStyleSheets = []; } catch { /* not settable here */ }
+  }
+
+  // ---------- @media as Chrome applies it when printing ----------
+  // Paged.js keeps `@media print` but drops every other @media, including
+  // width queries, so responsive pages would come out in their mobile
+  // layout. Instead, evaluate each query for media type print at the width
+  // of the page's content box and pass only the rules that apply.
+
+  let mediaFrame = null;
+
+  function mediaWindow(widthPx, heightPx) {
+    if (!mediaFrame) {
+      mediaFrame = document.createElement("iframe");
+      mediaFrame.setAttribute(UI_ATTR, "media");
+      mediaFrame.style.cssText = "position:fixed;left:-100000px;top:0;border:0;visibility:hidden;";
+      document.documentElement.appendChild(mediaFrame);
+    }
+    mediaFrame.style.width = widthPx + "px";
+    mediaFrame.style.height = heightPx + "px";
+    void mediaFrame.offsetWidth; // apply the size before matchMedia
+    return mediaFrame.contentWindow;
+  }
+
+  function queryApplies(query, win) {
+    let q = query.trim().toLowerCase();
+    let negate = false;
+    if (q.startsWith("not ")) { negate = true; q = q.slice(4).trim(); }
+    else if (q.startsWith("only ")) q = q.slice(5).trim();
+    let typeOk = true;
+    const type = q.match(/^[a-z-]+/);
+    if (type && !q.startsWith("(")) {
+      typeOk = type[0] === "all" || type[0] === "print";
+      q = q.slice(type[0].length).trim().replace(/^and\s+/, "");
+    }
+    const result = typeOk && (q === "" || win.matchMedia(q).matches);
+    return negate ? !result : result;
+  }
+
+  function flattenRules(rules, win) {
+    let out = "";
+    for (const rule of rules) {
+      if (rule instanceof CSSMediaRule) {
+        const list = [...rule.media];
+        if (!list.length || list.some((q) => queryApplies(q, win))) out += flattenRules(rule.cssRules, win);
+      } else if (rule instanceof CSSImportRule) {
+        continue; // imported sheets are collected separately
+      } else if (!(rule instanceof CSSStyleRule) && rule.cssRules?.length) {
+        // grouping rules (@supports, @layer, @container, ...) may hold @media
+        const text = rule.cssText;
+        out += `${text.slice(0, text.indexOf("{"))}{\n${flattenRules(rule.cssRules, win)}}\n`;
+      } else {
+        out += rule.cssText + "\n";
+      }
+    }
+    return out;
+  }
+
+  function printStyles() {
+    const [w, h] = pageSizeMm();
+    const d = state.defaults;
+    const win = mediaWindow((w - d.left - d.right) * MM, (h - d.top - d.bottom) * MM);
+    return styles.map(({ href, text }) => {
+      const sheet = new CSSStyleSheet({ baseURL: href });
+      sheet.replaceSync(text);
+      return { [href]: flattenRules(sheet.cssRules, win) };
+    });
+  }
+
+  // ---------- state ----------
+
+  async function loadState() {
+    if (!hasExtensionApi) return;
+    const stored = (await chrome.storage.local.get(STORE_KEY))[STORE_KEY];
+    if (stored) Object.assign(state, stored);
+  }
+
+  function saveState() {
+    if (hasExtensionApi) chrome.storage.local.set({ [STORE_KEY]: state });
+  }
+
+  function pageSizeMm() {
+    const [w, h] = SIZES[state.size] ?? SIZES.A4;
+    return state.landscape ? [h, w] : [w, h];
+  }
+
+  const marginDecl = (m) => `margin: ${m.top}mm ${m.right}mm ${m.bottom}mm ${m.left}mm;`;
+
+  function marginCss() {
+    const [w, h] = pageSizeMm();
+    let css = `@page { size: ${w}mm ${h}mm; ${marginDecl(state.defaults)} }\n`;
+    for (const [n, m] of Object.entries(state.pages)) css += `@page :nth(${n}) { ${marginDecl(m)} }\n`;
+    return css;
+  }
+
+  function setPageMargins(n, m) {
+    if (sameMargins(m, state.defaults)) delete state.pages[n];
+    else state.pages[n] = { ...m };
+    saveState();
+    scheduleRender();
+  }
+
+  // ---------- pagination ----------
+
+  function scheduleRender() {
+    if (rendering) { pending = true; return; }
+    render().catch((err) => {
+      console.error("page-margins:", err);
+      setStatus("Fehler beim Umbruch: " + err.message);
+    });
+  }
+
+  function pageElements(container = root) {
+    return container ? [...container.querySelectorAll(".pagedjs_page")] : [];
+  }
+
+  function captureAnchor() {
+    const top = ui.bar.offsetHeight;
+    for (const [index, p] of pageElements().entries()) {
+      const r = p.getBoundingClientRect();
+      if (r.bottom > top) return { index, offset: r.top };
+    }
+    return null;
+  }
+
+  async function render() {
+    rendering = true;
+    pending = false;
+    setStatus("Umbruch läuft …");
+    const anchor = captureAnchor();
+
+    // Paginate into a hidden container so the old pages stay visible.
+    const next = document.createElement("div");
+    next.className = "pm-root pm-rendering";
+    document.body.appendChild(next);
+    const headBefore = new Set(document.head.children);
+    const template = document.createElement("template");
+    template.innerHTML = contentHtml;
+
+    const previewer = new Paged.Previewer();
+    previewer.on("page", (page) => setStatus(`Umbruch läuft … Seite ${page.position + 1}`));
+    try {
+      await previewer.preview(
+        template.content,
+        [...printStyles(), { [location.href]: marginCss() }],
+        next,
+      );
+    } catch (err) {
+      next.remove();
+      document.head.querySelectorAll("style").forEach((n) => { if (!headBefore.has(n)) n.remove(); });
+      rendering = false;
+      throw err;
+    }
+
+    renderNodes.forEach((n) => n.remove());
+    renderNodes = [...document.head.children].filter((n) => !headBefore.has(n));
+    root?.remove();
+    root = next;
+    root.classList.remove("pm-rendering");
+
+    const pages = pageElements();
+    selected = Math.min(selected, pages.length);
+    measured = pages.map(measurePage);
+    pages.forEach((p, i) => addOverlay(p, i + 1));
+    if (anchor && pages.length) {
+      const p = pages[Math.min(anchor.index, pages.length - 1)];
+      window.scrollBy(0, p.getBoundingClientRect().top - anchor.offset);
+    }
+    updateToolbar();
+    const custom = Object.keys(state.pages).length;
+    setStatus(`${pages.length} Seiten` + (custom ? `, ${custom} mit eigenen Rändern` : ""));
+    rendering = false;
+    if (pending) scheduleRender();
+  }
+
+  function measurePage(pageEl) {
+    const p = pageEl.getBoundingClientRect();
+    const a = pageEl.querySelector(".pagedjs_area").getBoundingClientRect();
+    return {
+      top: round((a.top - p.top) / MM),
+      right: round((p.right - a.right) / MM),
+      bottom: round((p.bottom - a.bottom) / MM),
+      left: round((a.left - p.left) / MM),
+    };
+  }
+
+  // ---------- margin handles on the pages ----------
+
+  function addOverlay(pageEl, n) {
+    const overlay = document.createElement("div");
+    overlay.className = "pm-overlay";
+    overlay.dataset.page = String(n);
+    overlay.classList.toggle("pm-selected", n === selected);
+    overlay.classList.toggle("pm-custom", n in state.pages);
+
+    const box = document.createElement("div");
+    box.className = "pm-box";
+    overlay.appendChild(box);
+
+    const label = document.createElement("div");
+    label.className = "pm-label";
+    label.textContent = `Seite ${n}` + (n in state.pages ? " · eigene Ränder" : "");
+    overlay.appendChild(label);
+
+    const tip = document.createElement("div");
+    tip.className = "pm-tip";
+    overlay.appendChild(tip);
+
+    const margins = { ...measured[n - 1] };
+    placeBox(box, margins);
+    for (const side of SIDES) {
+      const handle = document.createElement("div");
+      handle.className = `pm-handle pm-${side}`;
+      handle.title = `${LABELS[side]}: ziehen; Doppelklick setzt den Standard`;
+      handle.addEventListener("pointerdown", (ev) => startDrag(ev, n, side, overlay, margins));
+      handle.addEventListener("dblclick", () => {
+        setPageMargins(n, { ...margins, [side]: state.defaults[side] });
+      });
+      box.appendChild(handle);
+    }
+    overlay.addEventListener("pointerdown", () => selectPage(n));
+    pageEl.appendChild(overlay);
+  }
+
+  function placeBox(box, m) {
+    box.style.top = m.top * MM + "px";
+    box.style.right = m.right * MM + "px";
+    box.style.bottom = m.bottom * MM + "px";
+    box.style.left = m.left * MM + "px";
+  }
+
+  function startDrag(ev, n, side, overlay, start) {
+    if (ev.button !== 0) return;
+    ev.preventDefault();
+    selectPage(n);
+    const handle = ev.currentTarget;
+    const box = overlay.querySelector(".pm-box");
+    const tip = overlay.querySelector(".pm-tip");
+    const m = { ...start };
+    handle.setPointerCapture(ev.pointerId);
+    overlay.classList.add("pm-dragging");
+
+    const move = (e) => {
+      const r = overlay.getBoundingClientRect();
+      const raw = {
+        top: e.clientY - r.top, bottom: r.bottom - e.clientY,
+        left: e.clientX - r.left, right: r.right - e.clientX,
+      }[side] / MM;
+      const span = (side === "top" || side === "bottom" ? r.height : r.width) / MM;
+      m[side] = Math.max(0, Math.min(round(raw), span - m[OPPOSITE[side]] - MIN_CONTENT_MM));
+      placeBox(box, m);
+      tip.textContent = `${LABELS[side]}: ${m[side].toLocaleString("de-DE")} mm`;
+      tip.style.left = e.clientX - r.left + 14 + "px";
+      tip.style.top = e.clientY - r.top + 14 + "px";
+      tip.style.display = "block";
+      showSelectedValues(m);
+    };
+    const finish = (commit) => {
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", up);
+      handle.removeEventListener("pointercancel", cancel);
+      window.removeEventListener("keydown", esc, true);
+      overlay.classList.remove("pm-dragging");
+      tip.style.display = "none";
+      if (commit && !sameMargins(m, start)) setPageMargins(n, m);
+      else { placeBox(box, start); showSelectedValues(start); }
+    };
+    const up = () => finish(true);
+    const cancel = () => finish(false);
+    const esc = (e) => { if (e.key === "Escape") { e.stopPropagation(); finish(false); } };
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", up);
+    handle.addEventListener("pointercancel", cancel);
+    window.addEventListener("keydown", esc, true);
+  }
+
+  function selectPage(n) {
+    selected = n;
+    for (const o of document.querySelectorAll(".pm-overlay")) {
+      o.classList.toggle("pm-selected", o.dataset.page === String(n));
+    }
+    updateToolbar();
+  }
+
+  // ---------- toolbar ----------
+
+  const EDITOR_CSS = `
+@media screen {
+  html, body {
+    margin: 0 !important; padding: 0 !important; background: #5f6368 !important;
+    width: auto !important; min-width: 0 !important; max-width: none !important;
+    height: auto !important; overflow: auto !important;
+  }
+  .pm-root { padding: calc(var(--pm-bar, 110px) + 24px) 0 48px; }
+  .pm-root .pagedjs_pages { display: flex; flex-direction: column; align-items: center; gap: 24px; }
+  .pm-root .pagedjs_page { background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.45); position: relative; flex: none; }
+  .pm-root.pm-rendering { position: absolute; top: 0; left: 0; right: 0; visibility: hidden; pointer-events: none; }
+}
+.pm-overlay { position: absolute; inset: 0; z-index: 2147483000; }
+.pm-overlay.pm-selected { outline: 3px solid #1a73e8; }
+.pm-box { position: absolute; outline: 1px dashed rgba(26,115,232,.8); pointer-events: none; }
+.pm-custom .pm-box { outline-color: rgba(227,116,0,.95); }
+.pm-handle { position: absolute; pointer-events: auto; touch-action: none; }
+.pm-handle::after { content: ""; position: absolute; background: #1a73e8; opacity: 0; }
+.pm-handle:hover::after, .pm-dragging .pm-handle::after { opacity: .9; }
+.pm-top, .pm-bottom { left: 0; right: 0; height: 11px; cursor: ns-resize; }
+.pm-top { top: -6px; } .pm-bottom { bottom: -6px; }
+.pm-left, .pm-right { top: 0; bottom: 0; width: 11px; cursor: ew-resize; }
+.pm-left { left: -6px; } .pm-right { right: -6px; }
+.pm-top::after, .pm-bottom::after { left: 0; right: 0; top: 5px; height: 2px; }
+.pm-left::after, .pm-right::after { top: 0; bottom: 0; left: 5px; width: 2px; }
+.pm-label { position: absolute; top: -20px; left: 0; font: 12px/16px system-ui, sans-serif; color: #e8eaed; pointer-events: none; }
+.pm-tip { display: none; position: absolute; padding: 2px 6px; border-radius: 4px; background: #202124; color: #fff;
+  font: 12px/16px system-ui, sans-serif; pointer-events: none; white-space: nowrap; }
+@media print { [${UI_ATTR}], .pm-overlay { display: none !important; } }
+`;
+
+  const TOOLBAR_HTML = `
+<style>
+  :host { all: initial; }
+  .bar { position: fixed; top: 0; left: 0; right: 0; z-index: 2147483647; background: #fff; color: #202124;
+    font: 13px/1.3 system-ui, sans-serif; box-shadow: 0 1px 6px rgba(0,0,0,.35); padding: 8px 12px;
+    display: flex; flex-direction: column; gap: 6px; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+  .grp { display: inline-flex; align-items: center; gap: 4px; }
+  b.title { min-width: 9.5em; }
+  input[type=number] { width: 3.8em; font: inherit; padding: 2px 4px; }
+  select, button { font: inherit; padding: 3px 8px; }
+  button.primary { background: #1a73e8; color: #fff; border: 1px solid #1a73e8; border-radius: 4px; }
+  .status, .end { margin-left: auto; }
+  .status { color: #202124; }
+  .hint { color: #5f6368; }
+  .custom { color: #e37400; }
+</style>
+<div class="bar">
+  <div class="row">
+    <b class="title" id="sel-title"></b>
+    <span class="grp" id="sel-inputs"></span>
+    <button id="sel-reset">Standard</button>
+    <button id="sel-follow">Ab hier für alle</button>
+    <span class="grp end">
+      <button class="primary" id="print">Drucken …</button>
+      <button id="close">Schließen</button>
+    </span>
+  </div>
+  <div class="row">
+    <b class="title">Alle Seiten (mm):</b>
+    <span class="grp" id="def-inputs"></span>
+    <select id="size" title="Papierformat"></select>
+    <label class="grp"><input type="checkbox" id="landscape"> Quer</label>
+    <button id="all-reset">Eigene Ränder löschen</button>
+  </div>
+  <div class="row hint">
+    <span>Gestrichelte Linien ziehen (Esc bricht ab, Doppelklick = Standard). Druckdialog: Ränder „Standard“, Skalierung 100&nbsp;%.</span>
+    <span class="status" id="status"></span>
+  </div>
+</div>`;
+
+  function numberInputs(container, prefix, onChange) {
+    const inputs = {};
+    for (const side of SIDES) {
+      const label = document.createElement("label");
+      label.className = "grp";
+      label.textContent = LABELS[side];
+      const input = document.createElement("input");
+      input.type = "number";
+      input.min = "0";
+      input.step = "0.5";
+      input.id = `${prefix}-${side}`;
+      input.addEventListener("change", () => onChange(side, input));
+      label.appendChild(input);
+      container.appendChild(label);
+      inputs[side] = input;
+    }
+    return inputs;
+  }
+
+  function buildUi() {
+    const style = document.createElement("style");
+    style.setAttribute(UI_ATTR, "style");
+    style.textContent = EDITOR_CSS;
+    document.head.appendChild(style);
+
+    document.body.replaceChildren();
+    ui.host = document.createElement("div");
+    ui.host.setAttribute(UI_ATTR, "toolbar");
+    const shadow = ui.host.attachShadow({ mode: "open" });
+    shadow.innerHTML = TOOLBAR_HTML;
+    document.documentElement.appendChild(ui.host);
+    const $ = (id) => shadow.getElementById(id);
+    ui.$ = $;
+
+    ui.sel = numberInputs($("sel-inputs"), "sel", (side, input) => {
+      const v = Number(input.value);
+      const m = { ...(measured[selected - 1] ?? state.defaults) };
+      if (!Number.isFinite(v) || v < 0) { input.value = m[side]; return; }
+      setPageMargins(selected, { ...m, [side]: round(v) });
+    });
+    ui.def = numberInputs($("def-inputs"), "def", (side, input) => {
+      const v = Number(input.value);
+      if (!Number.isFinite(v) || v < 0) { input.value = state.defaults[side]; return; }
+      state.defaults = { ...state.defaults, [side]: round(v) };
+      saveState();
+      scheduleRender();
+    });
+
+    for (const name of Object.keys(SIZES)) $("size").add(new Option(name, name));
+    $("size").addEventListener("change", (e) => { state.size = e.target.value; saveState(); scheduleRender(); });
+    $("landscape").addEventListener("change", (e) => { state.landscape = e.target.checked; saveState(); scheduleRender(); });
+    $("sel-reset").addEventListener("click", () => {
+      delete state.pages[selected];
+      saveState();
+      scheduleRender();
+    });
+    $("sel-follow").addEventListener("click", () => {
+      const m = { ...(measured[selected - 1] ?? state.defaults) };
+      for (let n = selected; n <= measured.length; n++) state.pages[n] = { ...m };
+      for (const k of Object.keys(state.pages)) if (Number(k) > measured.length) delete state.pages[k];
+      saveState();
+      scheduleRender();
+    });
+    $("all-reset").addEventListener("click", () => {
+      state.pages = {};
+      saveState();
+      scheduleRender();
+    });
+    $("print").addEventListener("click", () => window.print());
+    $("close").addEventListener("click", () => location.reload());
+
+    const bar = ui.bar = shadow.querySelector(".bar");
+    new ResizeObserver(() => {
+      document.documentElement.style.setProperty("--pm-bar", bar.offsetHeight + "px");
+    }).observe(bar);
+  }
+
+  function showSelectedValues(m) {
+    for (const side of SIDES) ui.sel[side].value = m[side];
+  }
+
+  function updateToolbar() {
+    const custom = selected in state.pages;
+    const title = ui.$("sel-title");
+    title.textContent = `Seite ${selected} von ${measured.length} (mm):`;
+    title.classList.toggle("custom", custom);
+    showSelectedValues(measured[selected - 1] ?? state.defaults);
+    ui.$("sel-reset").disabled = !custom;
+    for (const side of SIDES) ui.def[side].value = state.defaults[side];
+    ui.$("size").value = state.size;
+    ui.$("landscape").checked = state.landscape;
+  }
+
+  function setStatus(text) {
+    if (ui.$) ui.$("status").textContent = text;
+  }
+
+  async function init() {
+    await loadState();
+    contentHtml = snapshotBody();
+    styles = await collectStyles();
+    removeOriginalStyles();
+    buildUi();
+    await render();
+  }
+
+  init().catch((err) => {
+    console.error("page-margins:", err);
+    setStatus("Fehler: " + err.message);
+  });
+})();

@@ -1,0 +1,77 @@
+# Page Margins: Druckränder je Seite in Chrome
+
+Chrome-Erweiterung, mit der man beim Drucken einer Webseite die Ränder **jeder Seite einzeln** mit der Maus zieht. Der Text bricht dabei neu um: Mehr Rand oben auf Seite 2 schiebt Inhalt auf Seite 3. Gedruckt wird danach über Chromes eigenen Druckdialog, auf Papier oder als PDF.
+
+Chrome selbst kennt nur Ränder für das ganze Dokument („Benutzerdefiniert“ im Druckdialog); CSS könnte Seiten einzeln ansprechen (`@page :nth(3)`), Chrome unterstützt das aber nicht. Die Erweiterung umbricht die Seite deshalb selbst mit [Paged.js](https://pagedjs.org) 0.4.3 (MIT, `vendor/`), das `:nth()` beherrscht, und zeigt das Ergebnis als Seitenvorschau.
+
+## Installieren
+
+1. Repo klonen.
+2. In Chrome `chrome://extensions` öffnen und rechts oben den **Entwicklermodus** einschalten.
+3. **Entpackte Erweiterung laden** und den Ordner des Repos wählen.
+4. Das Puzzle-Symbol in der Leiste öffnen und „Page Margins“ anheften.
+
+Nach einem `git pull` auf `chrome://extensions` bei der Erweiterung auf ↻ klicken.
+
+## Benutzen
+
+1. Die Seite öffnen, die gedruckt werden soll, und auf das Symbol der Erweiterung klicken.
+2. Die Seite wird umbrochen (Status oben rechts, z. B. „24 Seiten“). Jede Seite zeigt ihren Satzspiegel gestrichelt.
+3. **Ziehen:** Die gestrichelte Linie oben, unten, links oder rechts einer Seite mit der Maus verschieben. Ein Hinweis zeigt den Wert in mm. Beim Loslassen wird neu umbrochen. Mit Esc bricht man das Ziehen ab, ein Doppelklick auf eine Linie setzt sie auf den Standard zurück.
+4. **Werte eintippen:** Ein Klick auf eine Seite wählt sie aus (blauer Rahmen). Ihre Ränder stehen in der ersten Zeile der Leiste und lassen sich dort auch tippen.
+   - „Standard“ nimmt die eigenen Ränder der Seite zurück.
+   - „Ab hier für alle“ gibt allen folgenden Seiten dieselben Ränder.
+5. **Alle Seiten:** Die zweite Zeile enthält die Standardränder, das Papierformat (A4, A5, A3, Letter, Legal) und „Quer“. „Eigene Ränder löschen“ nimmt alle Einzelwerte zurück.
+6. **Drucken …** öffnet Chromes Druckdialog. Dort einstellen:
+   - Ränder **„Standard“** (die Ränder stecken schon in den Seiten)
+   - Skalierung **100 %**
+   - „Hintergrundgrafiken“ nach Wunsch
+
+   Ziel „Als PDF speichern“ ergibt ein PDF.
+7. **Schließen** lädt die Seite neu, wie sie vorher war.
+
+Die Einstellungen werden je Adresse gespeichert (`chrome.storage.local`). Beim nächsten Aufruf derselben Seite sind sie wieder da.
+
+**Ränder gehören zur Seitennummer, nicht zum Inhalt.** Hat Seite 5 eigene Ränder und rückt durch eine Änderung auf Seite 2 anderer Text auf Seite 5, behält Seite 5 ihre Ränder. Am besten von vorn nach hinten arbeiten.
+
+## Wie es funktioniert
+
+- `src/background.js` (Service Worker): Der Klick auf das Symbol spielt `vendor/paged.js` und `src/editor.js` in den Tab ein. Der Service Worker lädt außerdem Stylesheets fremder Herkunft, die die Seite selbst nicht lesen darf (CORS). Dafür braucht die Erweiterung Zugriff auf alle Adressen (`host_permissions`).
+- `src/editor.js` macht beim Start einen Schnappschuss der Seite:
+  - Inhalt von `<body>` ohne Skripte, dazu der aktuelle Stand von Formularfeldern; Canvas wird zum Bild.
+  - alle Stylesheets in Dokumentreihenfolge, `@import` aufgelöst.
+
+  Danach ersetzt der Editor die Seite durch die Vorschau.
+- **Bei jedem Umbruch:**
+  - Der Editor wertet die `@media`-Regeln aus, wie Chrome es beim Drucken täte: Medientyp `print`, Breite des Satzspiegels. Er prüft das in einem unsichtbaren iframe in dieser Größe. Paged.js würde sonst alle `@media`-Regeln außer `print` verwerfen, und Seiten mit `min-width`-Regeln kämen in ihrer Handy-Ansicht.
+  - Er hängt `@page { size; margin }` und je Seite `@page :nth(n) { margin }` an.
+  - Er lässt Paged.js in einen unsichtbaren Container umbrechen und tauscht ihn erst danach gegen die alte Vorschau. So springt nichts.
+- **Zwei Fehler in Paged.js 0.4.3** umgeht `editor.js`, ohne `vendor/paged.js` zu ändern:
+  - Selektoren wie `tr:nth-of-type(2n+1)` löschte Paged.js doppelt und brach ab.
+  - Verschachteltes `@media` in CSS-Nesting ließ Paged.js abstürzen.
+
+## Grenzen
+
+- **Keine Live-Ansicht des Umbruchs während des Ziehens:** Während man zieht, bewegt sich nur der Satzspiegel. Der Text bricht erst beim Loslassen um. Das dauert je nach Länge der Seite etwa eine bis einige Sekunden (Wikipedia-Artikel mit 24 Seiten: 2,4 s).
+- **Nur echte Webseiten:** Chromes PDF-Betrachter, `chrome://`-Seiten und der Chrome Web Store lassen keine Erweiterung zu. Für fertige PDF-Dateien taugt das Werkzeug nicht.
+- **Andere Darstellung als in Chromes eigenem Druck:** Paged.js setzt die Seite selbst, das Ergebnis kann vom Druck ohne Erweiterung abweichen. Typische Ursachen:
+  - Selektoren wie `body > main`, weil der Inhalt in den Seiten-Containern von Paged.js steckt
+  - `position: fixed`; Paged.js wiederholt solche Elemente auf jeder Seite, wie Chrome beim Drucken
+  - Inhalte, die erst beim Scrollen nachladen. Vorher einmal ganz nach unten scrollen.
+- **Kein Shadow DOM:** Was eine Seite in Web Components (Shadow DOM) zeichnet, fehlt im Schnappschuss.
+- **Anmeldung beim Laden von Stylesheets:** Der Service Worker schickt die Cookies der Seite mit (`credentials: "include"`).
+
+## Entwickeln und testen
+
+Code und Kommentare auf Englisch, Doku auf Deutsch.
+
+```bash
+tests/run.sh        # braucht Docker; auf dem gang-hub: DOCKER_CONTEXT=rootless tests/run.sh
+```
+
+Der Test läuft im Playwright-Image `mcr.microsoft.com/playwright/python:v1.57.0-noble` mit Chromium. Er lädt die Erweiterung, öffnet `tests/site/fixture.html` (dazu ein zweiter Server für ein Stylesheet fremder Herkunft) und startet den Editor über dieselbe Funktion wie der Klick auf das Symbol. Danach:
+
+- zieht er den oberen Rand von Seite 2 um 40 mm und prüft den Umbruch, die Leiste und das gespeicherte Ergebnis nach dem Neuladen;
+- druckt er per `page.pdf()` und vergleicht Seitenzahl, Format und die Lage der ersten Zeile.
+
+Ein Bildschirmfoto landet in `tests/out/editor.png`.

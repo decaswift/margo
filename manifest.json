@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Page Margins",
+  "version": "0.1.0",
+  "description": "Drag the print margins of every page separately, watch the text reflow, then print.",
+  "action": {
+    "default_title": "Ränder je Seite bearbeiten"
+  },
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["<all_urls>"]
+}

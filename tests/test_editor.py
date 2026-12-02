@@ -1,0 +1,180 @@
+"""End-to-end test of the extension in Chromium (run through tests/run.sh).
+
+Loads tests/site/fixture.html, starts the editor through the service worker
+(the same function the toolbar button calls), drags the top margin of page 2
+and checks the reflow, the stored state and the printed PDF.
+"""
+import io
+import os
+import re
+import sys
+import tempfile
+
+from playwright.sync_api import sync_playwright
+from pypdf import PdfReader
+
+EXT = os.environ.get("EXT_DIR", "/ext")
+OUT = os.environ.get("OUT_DIR", "/out")
+URL = "http://localhost:8000/fixture.html"
+MM = 96 / 25.4
+failures = []
+
+
+def check(cond, msg):
+    print(("ok   " if cond else "FAIL ") + msg)
+    if not cond:
+        failures.append(msg)
+
+
+def start_editor(ctx, page):
+    sw = ctx.service_workers[0] if ctx.service_workers else ctx.wait_for_event("serviceworker")
+    sw.evaluate(
+        """async (url) => {
+            const [tab] = await chrome.tabs.query({ url });
+            await startEditor(tab.id);
+        }""",
+        URL,
+    )
+    wait_rendered(page)
+
+
+def wait_rendered(page):
+    page.wait_for_function(
+        """() => {
+            const host = document.querySelector('[data-page-margins-ui=toolbar]');
+            const s = host?.shadowRoot.getElementById('status')?.textContent ?? '';
+            return /^\\d+ Seiten/.test(s);
+        }""",
+        timeout=60000,
+    )
+
+
+def status(page):
+    return page.locator("#status").text_content()
+
+
+def margins(page, n):
+    return page.evaluate(
+        """(n) => {
+            const p = document.querySelectorAll('.pm-root .pagedjs_page')[n - 1];
+            const a = p.querySelector('.pagedjs_area').getBoundingClientRect();
+            const r = p.getBoundingClientRect();
+            const mm = 96 / 25.4;
+            return { top: (a.top - r.top) / mm, bottom: (r.bottom - a.bottom) / mm,
+                     left: (a.left - r.left) / mm, right: (r.right - a.right) / mm };
+        }""",
+        n,
+    )
+
+
+def first_text(page, n):
+    return page.evaluate(
+        """(n) => document.querySelectorAll('.pm-root .pagedjs_page')[n - 1]
+                 .querySelector('.pagedjs_page_content').innerText.trim().slice(0, 40)""",
+        n,
+    )
+
+
+def main():
+    with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
+        ctx = p.chromium.launch_persistent_context(
+            profile,
+            channel="chromium",
+            headless=True,
+            viewport={"width": 1100, "height": 1000},
+            args=[f"--disable-extensions-except={EXT}", f"--load-extension={EXT}"],
+        )
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+        page.goto(URL)
+        start_editor(ctx, page)
+
+        n0 = int(re.match(r"(\d+)", status(page)).group(1))
+        check(n0 >= 3, f"paginated into {n0} pages")
+        m1 = margins(page, 1)
+        check(all(abs(m1[s] - 15) < 0.6 for s in m1), f"default margins 15 mm on page 1: {m1}")
+        nav = page.evaluate("getComputedStyle(document.querySelector('.pm-root nav')).display")
+        check(nav == "none", f"@media print rule applied (nav display: {nav})")
+        h2 = page.evaluate("getComputedStyle(document.querySelector('.pm-root h2')).color")
+        check(h2 == "rgb(0, 128, 0)", f"cross-origin stylesheet applied via background fetch ({h2})")
+        h1 = page.evaluate("getComputedStyle(document.querySelector('.pm-root h1')).color")
+        check(h1 == "rgb(26, 61, 109)", f"same-origin stylesheet applied ({h1})")
+        h1s = page.evaluate("(() => { const c = getComputedStyle(document.querySelector('.pm-root h1')); return [c.letterSpacing, c.fontStyle, c.textDecorationLine]; })()")
+        check(h1s == ["1px", "normal", "none"], f"@media evaluated for print at content width: {h1s}")
+        zebra = page.evaluate("getComputedStyle(document.querySelector('.pm-root td')).backgroundColor")
+        check(zebra == "rgb(230, 240, 255)", f"rule matched by two Paged.js rewrites applied ({zebra})")
+        check(page.evaluate("document.body.dataset.scriptRan") == "yes", "page script ran once before")
+        check(page.locator(".pm-root script").count() == 0, "no scripts in the pagination")
+        before3 = first_text(page, 3)
+
+        # Drag the top margin of page 2 down by 40 mm.
+        handle = page.locator('.pm-overlay[data-page="2"] .pm-top')
+        handle.scroll_into_view_if_needed()
+        box = handle.bounding_box()
+        x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+        page.mouse.move(x, y)
+        page.mouse.down()
+        for step in range(1, 11):
+            page.mouse.move(x, y + 40 * MM * step / 10)
+        tip = page.locator('.pm-overlay[data-page="2"] .pm-tip').text_content()
+        check(tip == "Oben: 55 mm", f"tooltip while dragging: {tip!r}")
+        page.mouse.up()
+        page.wait_for_function("() => document.querySelector('.pm-overlay[data-page=\"2\"].pm-custom')")
+        wait_rendered(page)
+
+        m2 = margins(page, 2)
+        check(abs(m2["top"] - 55) < 0.6, f"page 2 top margin now 55 mm: {m2['top']:.1f}")
+        check(abs(margins(page, 1)["top"] - 15) < 0.6, "page 1 unchanged")
+        check(abs(margins(page, 3)["top"] - 15) < 0.6, "page 3 keeps the default")
+        after3 = first_text(page, 3)
+        check(after3 != before3, f"text reflowed onto page 3: {before3!r} -> {after3!r}")
+        check(page.locator("#sel-title").text_content().startswith("Seite 2 "), "page 2 selected")
+        check(page.locator("#sel-top").input_value() == "55", "toolbar shows 55 for page 2")
+        page.screenshot(path=f"{OUT}/editor.png")
+
+        # Typing a value for the selected page.
+        page.locator("#sel-left").fill("40")
+        page.locator("#sel-left").dispatch_event("change")
+        page.wait_for_function(
+            """() => { const p = document.querySelectorAll('.pm-root .pagedjs_page')[1];
+                       const a = p.querySelector('.pagedjs_area').getBoundingClientRect();
+                       return Math.abs((a.left - p.getBoundingClientRect().left) * 25.4 / 96 - 40) < 0.6; }""",
+            timeout=60000,
+        )
+        wait_rendered(page)
+        check(True, "left margin typed for page 2 applied")
+
+        # Printing: page count and sizes of the PDF match the pagination.
+        n1 = int(re.match(r"(\d+)", status(page)).group(1))
+        pdf = PdfReader(io.BytesIO(page.pdf(prefer_css_page_size=True, print_background=True)))
+        check(len(pdf.pages) == n1, f"PDF has {len(pdf.pages)} pages, editor shows {n1}")
+        w, h = (float(v) / 72 * 25.4 for v in pdf.pages[0].mediabox[2:])
+        check(abs(w - 210) < 1 and abs(h - 297) < 1, f"PDF page size {w:.0f} x {h:.0f} mm")
+        ys = []
+
+        def visitor(text, cm, tm, *_):
+            if text.strip():
+                ys.append(tm[5] * cm[3] + cm[5])
+
+        pdf.pages[1].extract_text(visitor_text=visitor)
+        top_mm = (float(pdf.pages[1].mediabox[3]) - max(ys)) / 72 * 25.4 if ys else 0
+        check(55 < top_mm < 70, f"first line of PDF page 2 starts {top_mm:.1f} mm from the top")
+        check("Navigation" not in pdf.pages[0].extract_text(), "UI and print-hidden nav not printed")
+        check("Seite 1" not in pdf.pages[0].extract_text(), "page labels not printed")
+
+        # State survives a reload.
+        page.reload()
+        start_editor(ctx, page)
+        check(abs(margins(page, 2)["top"] - 55) < 0.6, "margins of page 2 restored after reload")
+        check(not errors, f"no page errors: {errors}")
+        ctx.close()
+    if failures:
+        print(f"{len(failures)} failed")
+        sys.exit(1)
+    print("all passed")
+
+
+if __name__ == "__main__":
+    main()
