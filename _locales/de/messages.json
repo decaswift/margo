@@ -1,0 +1,182 @@
+{
+  "extDescription": {
+    "message": "Druckränder jeder Seite einzeln ziehen, den Text neu umbrechen sehen, dann drucken."
+  },
+  "actionTitle": {
+    "message": "Ränder je Seite bearbeiten"
+  },
+  "tagline": {
+    "message": "Druckränder je Seite"
+  },
+  "sideTop": {
+    "message": "Oben"
+  },
+  "sideRight": {
+    "message": "Rechts"
+  },
+  "sideBottom": {
+    "message": "Unten"
+  },
+  "sideLeft": {
+    "message": "Links"
+  },
+  "sideInMm": {
+    "message": "$1 in mm"
+  },
+  "chainTb": {
+    "message": "Oben und unten koppeln"
+  },
+  "chainLr": {
+    "message": "Links und rechts koppeln"
+  },
+  "modeGroup": {
+    "message": "Ränder gelten für"
+  },
+  "modeFixed": {
+    "message": "Alle Seiten gleich"
+  },
+  "modeIndividual": {
+    "message": "Jede Seite einzeln"
+  },
+  "print": {
+    "message": "Drucken …"
+  },
+  "printTitle": {
+    "message": "Chromes Druckdialog öffnen; dort Ränder „Standard“ und 100 % lassen"
+  },
+  "close": {
+    "message": "Schließen"
+  },
+  "closeTitle": {
+    "message": "Margo schließen und die Seite neu laden"
+  },
+  "proofSheet": {
+    "message": "Prüfbogen"
+  },
+  "foldTitle": {
+    "message": "Prüfbogen ein- oder ausklappen"
+  },
+  "permNotice": {
+    "message": "Ein Teil der Gestaltung liegt auf $1. Margo darf diese Dateien noch nicht lesen; ohne sie fehlen Farben oder Schriften in Vorschau und Druck."
+  },
+  "permFrameTitle": {
+    "message": "Margo Zugriff auf diesen Server erlauben"
+  },
+  "permAllow": {
+    "message": "Zugriff erlauben"
+  },
+  "permGranted": {
+    "message": "Erlaubt."
+  },
+  "permDenied": {
+    "message": "Nicht erlaubt; Margo druckt ohne diese Gestaltung."
+  },
+  "defaultsAll": {
+    "message": "Standard für alle Seiten"
+  },
+  "linkTb": {
+    "message": "Oben und unten gleich"
+  },
+  "linkLr": {
+    "message": "Links und rechts gleich"
+  },
+  "reset": {
+    "message": "Zurücksetzen"
+  },
+  "resetTitle": {
+    "message": "Eigene Ränder dieser Seite entfernen"
+  },
+  "follow": {
+    "message": "Ab hier übernehmen"
+  },
+  "followTitle": {
+    "message": "Ränder dieser Seite für alle folgenden übernehmen"
+  },
+  "paperSection": {
+    "message": "Papier und Druck"
+  },
+  "size": {
+    "message": "Format"
+  },
+  "sizeLabel": {
+    "message": "Papierformat"
+  },
+  "landscape": {
+    "message": "Querformat"
+  },
+  "printFixed": {
+    "message": "Fixierte Knöpfe der Website mitdrucken"
+  },
+  "printFixedTitle": {
+    "message": "Elemente mit position: fixed, z. B. Cookie-, Chat- oder Barrierefreiheits-Knöpfe, auf jeder Seite mitdrucken"
+  },
+  "resetAll": {
+    "message": "Eigene Ränder aller Seiten löschen"
+  },
+  "hint": {
+    "message": "Gestrichelte Linien auf der Seite ziehen. <kbd>Shift</kbd> kehrt die Kopplung um, <kbd>Esc</kbd> bricht ab, Doppelklick setzt den Standard. Im Druckdialog die Ränder auf „Standard“ und die Skalierung auf 100&nbsp;% lassen."
+  },
+  "folioPage": {
+    "message": "Seite"
+  },
+  "ownMargins": {
+    "message": "eigene Ränder"
+  },
+  "defaultMargins": {
+    "message": "Standardränder"
+  },
+  "oneMarginAll": {
+    "message": "ein Rand für alle Seiten"
+  },
+  "handleTitle": {
+    "message": "$1: ziehen; Shift kehrt die Kopplung um"
+  },
+  "handleTitleDbl": {
+    "message": "; Doppelklick setzt den Standard"
+  },
+  "statusPaginating": {
+    "message": "Umbruch läuft …"
+  },
+  "statusPaginatingPage": {
+    "message": "Umbruch läuft … Seite $1"
+  },
+  "statusPagesOne": {
+    "message": "1 Seite"
+  },
+  "statusPages": {
+    "message": "$1 Seiten"
+  },
+  "statusCustomOne": {
+    "message": ", 1 mit eigenen Rändern"
+  },
+  "statusCustom": {
+    "message": ", $1 mit eigenen Rändern"
+  },
+  "statusRestingOne": {
+    "message": "; eigene Ränder von 1 Seite ruhen"
+  },
+  "statusResting": {
+    "message": "; eigene Ränder von $1 Seiten ruhen"
+  },
+  "errorPaginate": {
+    "message": "Fehler beim Umbruch: $1"
+  },
+  "error": {
+    "message": "Fehler: $1"
+  },
+  "titlePage": {
+    "message": "Seite $1 <span>von $2</span>"
+  },
+  "titleAll": {
+    "message": "Alle Seiten <span>$1</span>"
+  },
+  "allRound": {
+    "message": "$1 rundum"
+  },
+  "portrait": {
+    "message": "hoch"
+  },
+  "landscapeShort": {
+    "message": "quer"
+  }
+}

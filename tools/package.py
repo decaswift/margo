@@ -21,6 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 INCLUDE = [
     "manifest.json",
+    "_locales/*/messages.json",
     "src/*.js",
     "src/*.html",
     "vendor/paged.min.js",
@@ -46,12 +47,40 @@ def referenced(manifest):
     refs = set(manifest.get("icons", {}).values())
     refs |= set(manifest.get("action", {}).get("default_icon", {}).values())
     refs.add(manifest["background"]["service_worker"])
+    if manifest.get("default_locale"):
+        refs.add(f"_locales/{manifest['default_locale']}/messages.json")
     for war in manifest.get("web_accessible_resources", []):
         refs |= {r for r in war["resources"] if "*" not in r}
     background = (ROOT / manifest["background"]["service_worker"]).read_text()
     for block in re.findall(r"files:\s*\[([^\]]*)\]", background):
         refs |= set(re.findall(r'"([^"]+)"', block))
     return refs
+
+
+def check_messages(manifest):
+    """Every locale has the same keys with the same $n substitutions, every
+    key the code or the manifest names exists, and no key is unused."""
+    default = manifest.get("default_locale")
+    locales = {p.parent.name: json.loads(p.read_text(encoding="utf-8"))
+               for p in sorted((ROOT / "_locales").glob("*/messages.json"))}
+    if default not in locales:
+        return [f"default_locale {default!r} has no _locales/{default}/messages.json"]
+    errors = []
+    base = locales[default]
+    subs = lambda m: sorted(set(re.findall(r"\$(\d)", m["message"])))
+    for lang, msgs in locales.items():
+        if set(msgs) != set(base):
+            errors.append(f"{lang}: keys differ from {default}: {sorted(set(msgs) ^ set(base))}")
+        for key in set(msgs) & set(base):
+            if subs(msgs[key]) != subs(base[key]):
+                errors.append(f"{lang}: {key} uses {subs(msgs[key])}, {default} {subs(base[key])}")
+    code = "\n".join(p.read_text(encoding="utf-8") for p in sorted((ROOT / "src").glob("*.js")))
+    named = set(re.findall(r"__MSG_(\w+)__", json.dumps(manifest)))
+    named |= set(re.findall(r"\bmsg(?:Text)?\(\s*\"(\w+)\"", code))
+    errors += [f"message {k!r} used but missing" for k in sorted(named - set(base))]
+    literals = set(re.findall(r'"(\w+)"', code)) | named
+    errors += [f"message {k!r} never used" for k in sorted(set(base) - literals)]
+    return errors
 
 
 def main():
@@ -69,6 +98,10 @@ def main():
         manifest["version"] = args.set_version
         manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
     version = manifest["version"]
+
+    problems = check_messages(manifest)
+    if problems:
+        sys.exit("messages: " + "; ".join(problems))
 
     included = files()
     missing = sorted(r for r in referenced(manifest) if r not in included)
