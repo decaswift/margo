@@ -144,6 +144,44 @@ def test_builder(ctx):
     page.close()
 
 
+def test_access(ctx, page):
+    """The permission frame asks for the blocked server only, whatever the page does,
+    and after the grant the stylesheet applies. Chrome's own prompt cannot be
+    operated here, so chrome.permissions.request is replaced in the frame."""
+    sw = ctx.service_workers[0]
+    stub = "() => { chrome.permissions.request = async (a) => { window.__asked = a.origins; return GRANT; }; }"
+    ok = sw.evaluate("chrome.permissions.contains({ origins: ['http://127.0.0.1:8002/*'] })")
+    check(ok is False, "server pattern with port is valid and not granted yet")
+    bad = sw.evaluate("""() => ['<all_urls>', 'https://*/*', 'http://*.example.com/x', 'file:///etc/passwd',
+        'chrome-extension://abc/x', 'nonsense'].map(serverPattern)""")
+    check(bad == [None] * 6, f"only single http(s) servers can be offered: {bad}")
+    res = sw.evaluate("Promise.all(['note.txt', 'blocked.css'].map((f) => fetchStylesheet('http://localhost:8002/' + f)))")
+    check("text" not in res[0] and "text" in res[1], f"service worker hands out stylesheets only: {res[0]}")
+
+    # A hostile page embeds the frame itself and asks for every website.
+    page.evaluate("""() => { const src = document.querySelector('[data-margo-ui=toolbar]').shadowRoot.getElementById('perm-frame').src;
+        const f = document.createElement('iframe'); f.name = 'hostile'; f.style.cssText = 'position:fixed;left:0;top:200px;z-index:2147483647';
+        f.src = src + '#' + encodeURIComponent(JSON.stringify({ origins: ['<all_urls>'], nonce: 'x' })); document.documentElement.appendChild(f); }""")
+    hostile = page.frame_locator("iframe[name=hostile]").locator("#allow:enabled")
+    hostile.wait_for(timeout=10000)
+    frame = next(f for f in page.frames if f.name == "hostile")
+    frame.evaluate(stub.replace("GRANT", "false"))
+    hostile.click()
+    asked = frame.evaluate("window.__asked")
+    check(asked == ["http://127.0.0.1:8002/*"], f"embedded by a page, the frame still asks for the blocked server only: {asked}")
+    page.evaluate("document.querySelector('iframe[name=hostile]').remove()")
+
+    # The real notice, granted: the worker may now read the server.
+    sw.evaluate("""() => { const real = globalThis.fetch; globalThis.fetch = (url, o) => String(url).includes('127.0.0.1:8002')
+        ? Promise.resolve(new Response('.blocked-check { color: rgb(1, 2, 3); }', { headers: { 'content-type': 'text/css' } })) : real(url, o); }""")
+    frame = next(f for f in page.frames if f.url.endswith("/src/permission.html"))
+    frame.evaluate(stub.replace("GRANT", "true"))
+    frame.locator("#allow").click()
+    page.wait_for_function("() => getComputedStyle(document.querySelector('.pm-root .blocked-check')).color === 'rgb(1, 2, 3)'", timeout=30000)
+    wait_rendered(page)
+    check(not page.locator("#perm").is_visible(), "after the grant the stylesheet applies and the notice is gone")
+
+
 def check_icons():
     """Every icon the manifest names exists as a PNG of that size."""
     import json as _json
@@ -241,6 +279,7 @@ def main():
         allow = page.frame_locator("#perm-frame").get_by_role("button", name="Zugriff erlauben")
         allow.wait_for(timeout=10000)
         check(allow.is_visible(), "permission button loads in its extension frame")
+        test_access(ctx, page)
         h1 = page.evaluate("getComputedStyle(document.querySelector('.pm-root h1')).color")
         check(h1 == "rgb(26, 61, 109)", f"same-origin stylesheet applied ({h1})")
         h1s = page.evaluate("(() => { const c = getComputedStyle(document.querySelector('.pm-root h1')); return [c.letterSpacing, c.fontStyle, c.textDecorationLine]; })()")

@@ -208,21 +208,13 @@
     return medias.reduceRight((t, m) => `@media ${m} {\n${t}\n}`, text);
   }
 
+  // Text of a stylesheet the page may not read itself: null if the user's
+  // permission for its server might help, "" if nothing will.
   async function fetchCss(url) {
-    try {
-      if (hasExtensionApi) {
-        const res = await chrome.runtime.sendMessage({ type: "fetch-css", url });
-        if (res?.error) console.info("margo: stylesheet not readable yet", url, res.error);
-        if (res?.error) throw new Error(res.error);
-        return res.text;
-      }
-      const r = await fetch(url);
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      return await r.text();
-    } catch (err) {
-      console.warn("margo: stylesheet not readable", url, err);
-      return null;
-    }
+    if (!hasExtensionApi) return "";
+    const res = await chrome.runtime.sendMessage({ type: "fetch-css", url });
+    if (res.error) console.info("margo: stylesheet not readable", url, res.error);
+    return res.text ?? (res.needsAccess ? null : "");
   }
 
   async function readSheet(sheet, href, medias) {
@@ -271,30 +263,25 @@
   // (no CORS header) may read needs the user's permission for that server;
   // the editor offers it in the proof sheet and fills the gap afterwards.
 
-  const blockedOrigins = () => [...new Set(styles.filter((s) => s.text == null).map((s) => new URL(s.href).origin + "/*"))];
+  const blockedSheets = () => styles.filter((s) => s.text == null);
 
-  function askPermission() {
-    const origins = blockedOrigins();
+  async function askPermission() {
     const box = ui.$("perm");
+    const { origins = [] } = await chrome.runtime.sendMessage({ type: "offer-access", urls: blockedSheets().map((s) => s.href) });
     box.hidden = origins.length === 0;
     if (!origins.length) return;
     ui.$("perm-hosts").textContent = origins.map((o) => new URL(o.slice(0, -2)).host).join(", ");
-    const nonce = crypto.randomUUID();
-    const frame = ui.$("perm-frame");
-    frame.src = chrome.runtime.getURL("src/permission.html") + "#" + encodeURIComponent(JSON.stringify({ origins, nonce }));
-    const onMessage = async (e) => {
-      if (e.data?.margoPermission !== nonce) return;
-      if (!e.data.granted) return;
-      window.removeEventListener("message", onMessage);
-      for (const s of styles) {
-        if (s.text != null) continue;
-        const text = await fetchCss(s.href);
-        if (text != null) s.text = wrapMedia(text, s.medias);
-      }
-      box.hidden = blockedOrigins().length === 0;
-      scheduleRender();
-    };
-    window.addEventListener("message", onMessage);
+    ui.$("perm-frame").src = chrome.runtime.getURL("src/permission.html");
+  }
+
+  // The service worker reports that the user allowed the offered servers.
+  async function loadBlockedSheets() {
+    for (const s of blockedSheets()) {
+      const text = await fetchCss(s.href);
+      if (text != null) s.text = wrapMedia(text, s.medias);
+    }
+    ui.$("perm").hidden = blockedSheets().length === 0;
+    scheduleRender();
   }
 
   function removeOriginalStyles() {
@@ -1068,7 +1055,10 @@
     removeOriginalStyles();
     await loadFonts();
     buildUi();
-    if (hasExtensionApi) askPermission();
+    if (hasExtensionApi) {
+      chrome.runtime.onMessage.addListener((m) => { if (m?.type === "access-granted") loadBlockedSheets(); });
+      await askPermission();
+    }
     await render();
   }
 
