@@ -1,6 +1,6 @@
 "use strict";
 /**
- * Paged.js 0.4.3 and the patches Margo needs. The vendored file stays as
+ * Paged.js 0.4.3 and the patches Varimargo needs. The vendored file stays as
  * published, so an update is a plain copy.
  *
  * The minified build shortens class names, so the handlers to patch are found
@@ -19,8 +19,8 @@
   function patch(name, wrap) {
     for (const { prototype } of Paged.registeredHandlers) {
       const original = prototype[name];
-      const replacement = original && !original.margoPatched && wrap(original);
-      if (replacement) prototype[name] = Object.assign(replacement, { margoPatched: true });
+      const replacement = original && !original.varimargoPatched && wrap(original);
+      if (replacement) prototype[name] = Object.assign(replacement, { varimargoPatched: true });
     }
   }
 
@@ -48,10 +48,10 @@
   // they pile up in the top left corner. Leave them out unless wanted; then
   // place them in the content area, as Chrome's own print does.
   patch("afterPageLayout", (original) => (!String(original).includes("fixedElements") ? null : function afterPageLayout(page) {
-    if (!margo.settings.state.printFixed) return;
+    if (!varimargo.settings.state.printFixed) return;
     const area = page.querySelector(".pagedjs_area");
     for (const el of this.fixedElements) area.insertAdjacentElement("afterbegin", el.cloneNode(true));
   }));
 
-  margo.Paged = Paged;
+  varimargo.Paged = Paged;
 })();

@@ -1,14 +1,14 @@
 // The printed manual. Same text as on GitHub (manual/<lang>/README.md), set as
 // a book page: a wide outer margin holds page number, chapter number and notes,
-// as Margo does on screen. Built by manual/build.sh.
+// as Varimargo does on screen. Built by manual/build.sh.
 #let lang = sys.inputs.lang
 #let version = sys.inputs.version
 #let date = sys.inputs.date
 #let t = (
   de: (title: "Handbuch", tagline: "Druckränder je Seite", contents: "Inhalt", page: "Seite",
-    colophon: [Margo #version, Stand #date. #sym.copyright 2026 DecaSwift UG (haftungsbeschränkt), Kiel. Margo ist freie Software (GPL-3.0). Gesetzt aus der EB Garamond und der IBM Plex Sans.]),
+    colophon: [Varimargo #version, Stand #date. #sym.copyright 2026 DecaSwift UG (haftungsbeschränkt), Kiel. Varimargo ist freie Software (GPL-3.0). Gesetzt aus der EB Garamond und der IBM Plex Sans.]),
   en: (title: "Manual", tagline: "Print margins per page", contents: "Contents", page: "Page",
-    colophon: [Margo #version, as of #date. #sym.copyright 2026 DecaSwift UG (haftungsbeschränkt), Kiel. Margo is free software (GPL-3.0). Set in EB Garamond and IBM Plex Sans.]),
+    colophon: [Varimargo #version, as of #date. #sym.copyright 2026 DecaSwift UG (haftungsbeschränkt), Kiel. Varimargo is free software (GPL-3.0). Set in EB Garamond and IBM Plex Sans.]),
 ).at(lang)
 
 #let magenta = rgb("#e4007c")
@@ -20,7 +20,7 @@
 #let small = "EB Garamond 08" // cut for small sizes
 #let sans = "IBM Plex Sans"
 
-#set document(title: "Margo: " + t.title, author: "DecaSwift UG (haftungsbeschränkt)")
+#set document(title: "Varimargo: " + t.title, author: "DecaSwift UG (haftungsbeschränkt)")
 #set text(font: serif, size: 11.6pt, fill: ink, lang: lang, region: if lang == "de" { "DE" } else { "GB" },
   number-type: "old-style", hyphenate: true, features: (locl: 0), // its German capitals have umlaut dots that touch the letter
   costs: (widow: 300%, orphan: 300%, runt: 200%))
@@ -37,8 +37,8 @@
   #place(bottom + center, dy: -m.bottom / 2 + 4pt, value[34])
   #place(left + horizon, dx: m.side / 2 - 22pt, dy: 42mm, rotate(-90deg, value[26]))
   #place(right + horizon, dx: -m.side / 2 + 22pt, dy: 42mm, rotate(90deg, value[26]))
-  #place(top + left, dx: m.side + 11mm, dy: m.top + 13mm, text(fill: white, size: 108pt, style: "italic")[Margo])
-  #place(top + left, dx: m.side + 13mm, dy: m.top + 66mm, text(fill: white, size: 25pt)[#t.title])
+  #place(top + left, dx: m.side + 11mm, dy: m.top + 13mm, text(fill: white, size: 84pt, style: "italic")[Varimargo])
+  #place(top + left, dx: m.side + 13mm, dy: m.top + 58mm, text(fill: white, size: 25pt)[#t.title])
   #place(bottom + left, dx: m.side + 13mm, dy: -m.bottom - 12mm,
     text(font: sans, fill: white, size: 8.4pt, weight: "semibold", tracking: 0.18em, upper(t.tagline)))
 ]

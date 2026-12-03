@@ -123,5 +123,5 @@
     return clone.innerHTML;
   }
 
-  margo.snapshot = { take };
+  varimargo.snapshot = { take };
 })();

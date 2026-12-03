@@ -1,15 +1,15 @@
-/* Margo's pages on GitHub Pages: the extension's own fonts and colours, no
+/* Varimargo's pages on GitHub Pages: the extension's own fonts and colours, no
    third-party requests (a privacy policy that loads Google Fonts would
    contradict itself). Light and dark follow the system. */
-@font-face { font-family: "Margo Garamond"; src: url(fonts/ebgaramond-normal-latin.woff2) format("woff2"); font-weight: 400 800; font-display: swap; }
-@font-face { font-family: "Margo Garamond"; src: url(fonts/ebgaramond-italic-latin.woff2) format("woff2"); font-style: italic; font-weight: 400 800; font-display: swap; }
-@font-face { font-family: "Margo Plex"; src: url(fonts/ibmplexsans-normal-latin.woff2) format("woff2"); font-weight: 400 600; font-display: swap; }
-@font-face { font-family: "Margo Plex"; src: url(fonts/ibmplexsans-normal-latin-ext.woff2) format("woff2"); font-weight: 400 600; font-display: swap; unicode-range: U+0100-024F; }
+@font-face { font-family: "Varimargo Garamond"; src: url(fonts/ebgaramond-normal-latin.woff2) format("woff2"); font-weight: 400 800; font-display: swap; }
+@font-face { font-family: "Varimargo Garamond"; src: url(fonts/ebgaramond-italic-latin.woff2) format("woff2"); font-style: italic; font-weight: 400 800; font-display: swap; }
+@font-face { font-family: "Varimargo Plex"; src: url(fonts/ibmplexsans-normal-latin.woff2) format("woff2"); font-weight: 400 600; font-display: swap; }
+@font-face { font-family: "Varimargo Plex"; src: url(fonts/ibmplexsans-normal-latin-ext.woff2) format("woff2"); font-weight: 400 600; font-display: swap; unicode-range: U+0100-024F; }
 
 :root {
   --bg: #fbfafc; --ink: #1d1b20; --muted: #6f6a77; --line: #dcd8e1; --soft: #f1eff3;
   --accent: #e4007c; --accent-text: #c4006a; --todo: #fff3b0; --todo-ink: #5c4a00;
-  --serif: "Margo Garamond", Georgia, serif; --sans: "Margo Plex", system-ui, sans-serif;
+  --serif: "Varimargo Garamond", Georgia, serif; --sans: "Varimargo Plex", system-ui, sans-serif;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {

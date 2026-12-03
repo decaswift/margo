@@ -1,29 +1,29 @@
-# Margo: Handbuch
+# Varimargo: Handbuch
 
-Margo ist eine Erweiterung für Chrome. Damit ziehst du beim Drucken einer Webseite die Ränder jeder Seite einzeln, und der Text fließt mit.
+Varimargo ist eine Erweiterung für Chrome. Damit ziehst du beim Drucken einer Webseite die Ränder jeder Seite einzeln, und der Text fließt mit.
 
-![Das Margo-Fenster: links die Druckseiten, rechts der Prüfbogen](../images/de/overview.jpg)
+![Das Varimargo-Fenster: links die Druckseiten, rechts der Prüfbogen](../images/de/overview.jpg)
 
 ## Installieren
 
-Solange Margo noch nicht im Chrome Web Store steht, lädst du es von Hand:
+Solange Varimargo noch nicht im Chrome Web Store steht, lädst du es von Hand:
 
-1. Lade das Projekt auf [GitHub](https://github.com/decaswift/margo) über **Code › Download ZIP** herunter und entpacke es.
+1. Lade das Projekt auf [GitHub](https://github.com/decaswift/varimargo) über **Code › Download ZIP** herunter und entpacke es.
 2. Öffne in Chrome die Adresse `chrome://extensions` und schalte oben rechts den **Entwicklermodus** ein.
 3. Klicke auf **Entpackte Erweiterung laden** und wähle den entpackten Ordner.
-4. Klicke in der Symbolleiste auf das Puzzle-Symbol und hefte Margo an.
+4. Klicke in der Symbolleiste auf das Puzzle-Symbol und hefte Varimargo an.
 
 > [!NOTE]
-> Den Ordner danach nicht löschen: Chrome lädt Margo bei jedem Start von dort.
+> Den Ordner danach nicht löschen: Chrome lädt Varimargo bei jedem Start von dort.
 
 ## Deine erste Seite
 
 1. Öffne die Webseite, die du drucken willst.
-2. Klicke auf das Margo-Symbol. Beim ersten Mal fragt Margo, ob es die Seite lesen und deine Ränder speichern darf.
+2. Klicke auf das Varimargo-Symbol. Beim ersten Mal fragt Varimargo, ob es die Seite lesen und deine Ränder speichern darf.
 3. Ziehe eine gestrichelte Linie. Beim Loslassen fließt der Text neu.
 4. Klicke auf **Drucken …** und drucke wie gewohnt, auf Papier oder als PDF.
 
-Mit **Schließen** lädt Margo die Webseite neu. Danach ist sie wieder, wie sie war.
+Mit **Schließen** lädt Varimargo die Webseite neu. Danach ist sie wieder, wie sie war.
 
 > [!TIP]
 > Scrolle lange Seiten vorher einmal bis ganz nach unten. Manche laden ihre Inhalte erst dabei.
@@ -74,7 +74,7 @@ Stelle im Druckdialog von Chrome ein:
 > [!IMPORTANT]
 > Mit anderen Werten verschieben sich die Seiten.
 
-Knöpfe, die auf der Webseite immer sichtbar bleiben, etwa für Cookies oder Chat, druckt Margo nicht mit. Mit **Fixierte Knöpfe der Website mitdrucken** stehen sie auf jeder Seite.
+Knöpfe, die auf der Webseite immer sichtbar bleiben, etwa für Cookies oder Chat, druckt Varimargo nicht mit. Mit **Fixierte Knöpfe der Website mitdrucken** stehen sie auf jeder Seite.
 
 ## Tasten und Maus
 
@@ -88,18 +88,18 @@ Knöpfe, die auf der Webseite immer sichtbar bleiben, etwa für Cookies oder Cha
 
 ## Wenn etwas nicht stimmt
 
-**Farben oder Schriften fehlen.** Manche Webseiten holen ihre Gestaltung von einem anderen Server. Margo zeigt dann im Prüfbogen einen Hinweis. Klicke auf **Zugriff erlauben** und bestätige die Frage von Chrome.
+**Farben oder Schriften fehlen.** Manche Webseiten holen ihre Gestaltung von einem anderen Server. Varimargo zeigt dann im Prüfbogen einen Hinweis. Klicke auf **Zugriff erlauben** und bestätige die Frage von Chrome.
 
-![Margo fragt nach dem Zugriff auf einen Server](../images/de/access.jpg)
+![Varimargo fragt nach dem Zugriff auf einen Server](../images/de/access.jpg)
 
-**Bilder fehlen.** Schließe Margo, scrolle die Webseite bis ganz nach unten und starte Margo neu.
+**Bilder fehlen.** Schließe Varimargo, scrolle die Webseite bis ganz nach unten und starte Varimargo neu.
 
-**Das Ergebnis sieht anders aus als Chromes eigener Druck.** Margo setzt die Seiten selbst. Bei manchen Webseiten weicht die Gestaltung deshalb ab.
+**Das Ergebnis sieht anders aus als Chromes eigener Druck.** Varimargo setzt die Seiten selbst. Bei manchen Webseiten weicht die Gestaltung deshalb ab.
 
 **Das Symbol reagiert nicht.** Auf Seiten von Chrome selbst (`chrome://…`), im Chrome Web Store und in PDF-Dateien dürfen Erweiterungen nicht arbeiten.
 
 ## Deine Daten
 
-Alles geschieht in deinem Browser. Margo speichert nur deine Ränder, zusammen mit der Adresse der Seite. In Inkognito-Fenstern speichert es nichts und bietet auch keinen Zugriff auf andere Server an.
+Alles geschieht in deinem Browser. Varimargo speichert nur deine Ränder, zusammen mit der Adresse der Seite. In Inkognito-Fenstern speichert es nichts und bietet auch keinen Zugriff auf andere Server an.
 
-**Alles löschen, was Margo gespeichert hat** unten im Prüfbogen entfernt sämtliche Einstellungen. Ein zweiter Klick bestätigt. Einzelheiten stehen in der [Datenschutzerklärung](https://decaswift.github.io/margo/datenschutz.html).
+**Alles löschen, was Varimargo gespeichert hat** unten im Prüfbogen entfernt sämtliche Einstellungen. Ein zweiter Klick bestätigt. Einzelheiten stehen in der [Datenschutzerklärung](https://varimargo.com/datenschutz.html).

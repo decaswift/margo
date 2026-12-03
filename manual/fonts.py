@@ -1,4 +1,4 @@
-"""IBM Plex Sans for Typst from Margo's own variable web font: one static file per weight."""
+"""IBM Plex Sans for Typst from Varimargo's own variable web font: one static file per weight."""
 import sys
 
 from fontTools.ttLib import TTFont

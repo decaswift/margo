@@ -1,5 +1,5 @@
 {
-  "name": "margo-lint",
+  "name": "varimargo-lint",
   "private": true,
   "description": "Versions of the analysis tools, used by tools/check.sh",
   "type": "module",

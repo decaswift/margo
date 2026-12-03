@@ -1,25 +1,25 @@
-# Margo: Manual
+# Varimargo: Manual
 
-Margo is an extension for Chrome. When you print a web page, it lets you drag the margins of every page separately, and the text flows along.
+Varimargo is an extension for Chrome. When you print a web page, it lets you drag the margins of every page separately, and the text flows along.
 
-![The Margo window: print pages on the left, the proof sheet on the right](../images/en/overview.jpg)
+![The Varimargo window: print pages on the left, the proof sheet on the right](../images/en/overview.jpg)
 
 ## Install
 
-Until Margo is in the Chrome Web Store, load it by hand:
+Until Varimargo is in the Chrome Web Store, load it by hand:
 
-1. Download the project from [GitHub](https://github.com/decaswift/margo) with **Code › Download ZIP** and unpack it.
+1. Download the project from [GitHub](https://github.com/decaswift/varimargo) with **Code › Download ZIP** and unpack it.
 2. Open `chrome://extensions` in Chrome and switch on **Developer mode** at the top right.
 3. Click **Load unpacked** and choose the unpacked folder.
-4. Click the puzzle icon in the toolbar and pin Margo.
+4. Click the puzzle icon in the toolbar and pin Varimargo.
 
 > [!NOTE]
-> Keep the folder: Chrome loads Margo from there at every start.
+> Keep the folder: Chrome loads Varimargo from there at every start.
 
 ## Your first page
 
 1. Open the web page you want to print.
-2. Click the Margo icon. The first time, Margo asks whether it may read the page and store your margins.
+2. Click the Varimargo icon. The first time, Varimargo asks whether it may read the page and store your margins.
 3. Drag a dashed line. When you let go, the text reflows.
 4. Click **Print …** and print as usual, on paper or as a PDF.
 
@@ -74,7 +74,7 @@ In Chrome's print dialog, set:
 > [!IMPORTANT]
 > With other values the pages shift.
 
-Margo leaves out buttons that stay in sight on the web page, such as those for cookies or chat. With **Print the site's fixed buttons** they appear on every page.
+Varimargo leaves out buttons that stay in sight on the web page, such as those for cookies or chat. With **Print the site's fixed buttons** they appear on every page.
 
 ## Keys and mouse
 
@@ -88,18 +88,18 @@ Margo leaves out buttons that stay in sight on the web page, such as those for c
 
 ## When something is wrong
 
-**Colours or fonts are missing.** Some web pages get their styling from another server. Margo then shows a notice in the proof sheet. Click **Allow access** and confirm Chrome's question.
+**Colours or fonts are missing.** Some web pages get their styling from another server. Varimargo then shows a notice in the proof sheet. Click **Allow access** and confirm Chrome's question.
 
-![Margo asks for access to a server](../images/en/access.jpg)
+![Varimargo asks for access to a server](../images/en/access.jpg)
 
-**Images are missing.** Close Margo, scroll the web page to the very end and start Margo again.
+**Images are missing.** Close Varimargo, scroll the web page to the very end and start Varimargo again.
 
-**The result differs from Chrome's own print.** Margo lays out the pages itself. On some web pages the styling therefore differs.
+**The result differs from Chrome's own print.** Varimargo lays out the pages itself. On some web pages the styling therefore differs.
 
 **The icon does nothing.** Extensions may not work on Chrome's own pages (`chrome://…`), in the Chrome Web Store and in PDF files.
 
 ## Your data
 
-Everything happens in your browser. Margo stores only your margins, together with the page's address. In incognito windows it stores nothing and does not offer access to other servers either.
+Everything happens in your browser. Varimargo stores only your margins, together with the page's address. In incognito windows it stores nothing and does not offer access to other servers either.
 
-**Delete everything Margo has stored** at the bottom of the proof sheet removes all settings. A second click confirms. Details are in the [privacy policy](https://decaswift.github.io/margo/privacy.html).
+**Delete everything Varimargo has stored** at the bottom of the proof sheet removes all settings. A second click confirms. Details are in the [privacy policy](https://varimargo.com/privacy.html).

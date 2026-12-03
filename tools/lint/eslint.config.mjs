@@ -12,7 +12,7 @@ export default [
     languageOptions: {
       sourceType: "script", // content scripts, see src/editor/core.js
       ecmaVersion: 2024,
-      globals: { ...globals.browser, ...globals.serviceworker, chrome: "readonly", margo: "readonly" },
+      globals: { ...globals.browser, ...globals.serviceworker, chrome: "readonly", varimargo: "readonly" },
     },
     rules: {
       "complexity": ["error", 12],

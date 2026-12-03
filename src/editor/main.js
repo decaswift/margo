@@ -1,34 +1,34 @@
 "use strict";
 /**
  * Starts the editor: take the page's content and styles, replace the page by
- * Margo's interface, lay out the pages. "Close" reloads the page, so nothing
+ * Varimargo's interface, lay out the pages. "Close" reloads the page, so nothing
  * has to be restored.
  */
 (() => {
   async function start() {
     try {
-      await margo.fonts.load();
-      if (!(await margo.consent.given())) {
-        window.__margo = false; // the next click on the icon starts over
+      await varimargo.fonts.load();
+      if (!(await varimargo.consent.given())) {
+        window.__varimargo = false; // the next click on the icon starts over
         return;
       }
-      await margo.settings.load();
-      margo.pagination.setContent(margo.snapshot.take());
-      await margo.styles.collect();
-      margo.styles.removeOriginals();
-      margo.toolbar.build();
-      margo.settings.events.changed = () => {
-        margo.toolbar.update();
-        margo.pagination.refresh();
+      await varimargo.settings.load();
+      varimargo.pagination.setContent(varimargo.snapshot.take());
+      await varimargo.styles.collect();
+      varimargo.styles.removeOriginals();
+      varimargo.toolbar.build();
+      varimargo.settings.events.changed = () => {
+        varimargo.toolbar.update();
+        varimargo.pagination.refresh();
       };
-      await margo.toolbar.offerAccess();
-      await margo.pagination.refresh();
+      await varimargo.toolbar.offerAccess();
+      await varimargo.pagination.refresh();
     } catch (err) {
-      console.error("margo:", err);
-      const text = margo.core.msg("error", err.message);
-      if (margo.toolbar.setStatus(text)) return;
-      window.__margo = false; // no interface yet: say so, and let the icon try again
-      alert(`Margo: ${text}`);
+      console.error("varimargo:", err);
+      const text = varimargo.core.msg("error", err.message);
+      if (varimargo.toolbar.setStatus(text)) return;
+      window.__varimargo = false; // no interface yet: say so, and let the icon try again
+      alert(`Varimargo: ${text}`);
     }
   }
 

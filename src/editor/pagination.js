@@ -5,7 +5,7 @@
  * when it is finished, so nothing flickers or jumps.
  */
 (() => {
-  const { msg } = margo.core;
+  const { msg } = varimargo.core;
 
   /**
    * What the rest of the editor needs to know about the current pages.
@@ -29,7 +29,7 @@
   /** The first page in sight and where it is, to keep it there. */
   function scrollAnchor() {
     const pages = pageElements().map((page) => page.getBoundingClientRect());
-    const index = pages.findIndex((rect) => rect.bottom > margo.toolbar.height());
+    const index = pages.findIndex((rect) => rect.bottom > varimargo.toolbar.height());
     return index < 0 ? null : { index, offset: pages[index].top };
   }
 
@@ -55,10 +55,10 @@
     const before = new Set(document.head.children);
     const added = () => [...document.head.children].filter((el) => !before.has(el));
 
-    const run = new margo.Paged.Previewer();
-    run.on("page", (page) => margo.toolbar.setStatus(msg("statusPaginatingPage", page.position + 1)));
+    const run = new varimargo.Paged.Previewer();
+    run.on("page", (page) => varimargo.toolbar.setStatus(msg("statusPaginatingPage", page.position + 1)));
     try {
-      const styles = [...margo.styles.forPrint(), { [location.href]: margo.settings.pageCss() }];
+      const styles = [...varimargo.styles.forPrint(), { [location.href]: varimargo.settings.pageCss() }];
       await run.preview(template.content, styles, next);
     } catch (err) {
       next.remove();
@@ -66,7 +66,7 @@
       throw err;
     }
 
-    await margo.overlay.dragEnd(); // do not pull the page from under the pointer
+    await varimargo.overlay.dragEnd(); // do not pull the page from under the pointer
     runStyles.forEach((el) => el.remove());
     runStyles = added();
     root?.remove();
@@ -77,22 +77,22 @@
     const pages = pageElements();
     view.selected = Math.min(view.selected, pages.length);
     view.pageCount = pages.length;
-    pages.forEach((page, i) => margo.overlay.add(page, i + 1));
-    margo.overlay.placeFolios();
+    pages.forEach((page, i) => varimargo.overlay.add(page, i + 1));
+    varimargo.overlay.placeFolios();
     restoreScroll(anchor, pages);
-    margo.toolbar.update();
-    margo.toolbar.setStatus(margo.toolbar.summary(pages.length));
+    varimargo.toolbar.update();
+    varimargo.toolbar.setStatus(varimargo.toolbar.summary(pages.length));
   }
 
   async function layOut() {
     while (again) {
       again = false;
-      margo.toolbar.setStatus(msg("statusPaginating"));
+      varimargo.toolbar.setStatus(msg("statusPaginating"));
       try {
         await paginate();
       } catch (err) {
-        console.error("margo:", err);
-        margo.toolbar.setStatus(msg("errorPaginate", err.message));
+        console.error("varimargo:", err);
+        varimargo.toolbar.setStatus(msg("errorPaginate", err.message));
       }
     }
     current = null;
@@ -115,5 +115,5 @@
   /** @param {string} html the content, from snapshot.js */
   const setContent = (html) => { contentHtml = html; };
 
-  margo.pagination = { view, setContent, refresh, done };
+  varimargo.pagination = { view, setContent, refresh, done };
 })();

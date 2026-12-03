@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Renders icons/margo.svg to icon-32/48/128.png and icons/margo-16.svg (a
+# Renders icons/varimargo.svg to icon-32/48/128.png and icons/varimargo-16.svg (a
 # heavier cut for the smallest size) to icon-16.png with Chromium in the
 # Playwright image (transparent background). Needs Docker; on the gang-hub
 # DOCKER_CONTEXT=rootless icons/render.sh
@@ -11,8 +11,8 @@ docker run --rm --ipc=host -v "$here:/icons" "$image" bash -c '
   python3 - <<EOF
 from playwright.sync_api import sync_playwright
 import os
-svg = open("/icons/margo.svg").read()
-small = open("/icons/margo-16.svg").read() if os.path.exists("/icons/margo-16.svg") else svg
+svg = open("/icons/varimargo.svg").read()
+small = open("/icons/varimargo-16.svg").read() if os.path.exists("/icons/varimargo-16.svg") else svg
 with sync_playwright() as p:
     b = p.chromium.launch()
     for size in (16, 32, 48, 128):

@@ -1,4 +1,4 @@
-"""Screenshots of the Margo editor on the demo page, run in the Playwright image
+"""Screenshots of the Varimargo editor on the demo page, run in the Playwright image
 by store/build.sh. Usage: capture.py <out dir>.
 
 For each language: the editor at 1280x800 (device scale 2) in three states,
@@ -24,7 +24,7 @@ STATE = {
 }
 RECTS = {"tip": '.pm-overlay[data-page="2"] .pm-tip', "selbox": "#sel-inputs", "seg": ".seg"}
 RENDERED = """() => /^\\d+ (Seiten?|pages?)($|[,;])/.test(
-    document.querySelector('[data-margo-ui=toolbar]')?.shadowRoot.getElementById('status')?.textContent ?? '')"""
+    document.querySelector('[data-varimargo-ui=toolbar]')?.shadowRoot.getElementById('status')?.textContent ?? '')"""
 
 
 def rects(page, path):
@@ -62,7 +62,7 @@ def capture(p, lang):
         page = ctx.new_page()
         page.goto(url)
         sw = ctx.service_workers[0] if ctx.service_workers else ctx.wait_for_event("serviceworker")
-        sw.evaluate("""async ([url, state]) => { await chrome.storage.local.set({ consent: true, ['margo:' + url]: state });
+        sw.evaluate("""async ([url, state]) => { await chrome.storage.local.set({ consent: true, ['varimargo:' + url]: state });
             const [t] = await chrome.tabs.query({ url }); await startEditor(t.id); }""", [url, STATE])
         page.wait_for_function(RENDERED, timeout=60000)
 
@@ -87,7 +87,7 @@ def capture(p, lang):
         page.wait_for_function(RENDERED, timeout=60000)
 
         # Print pages: no toolbar, no margin marks, no folios.
-        style = page.add_style_tag(content="[data-margo-ui=toolbar], .pm-overlay, .pm-pagelabel { display: none !important; }")
+        style = page.add_style_tag(content="[data-varimargo-ui=toolbar], .pm-overlay, .pm-pagelabel { display: none !important; }")
         for n in (1, 2, 3):
             el = page.locator(".pm-root .pagedjs_page").nth(n - 1)
             el.scroll_into_view_if_needed()

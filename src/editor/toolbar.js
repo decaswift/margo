@@ -4,10 +4,10 @@
  * the controls and the controls into the settings. The markup is in look.js.
  */
 (() => {
-  const { SIZES, SIDES, SHADOW, UI_ATTR, msg, number, mmText, sameMargins } = margo.core;
-  const { settings } = margo;
+  const { SIZES, SIDES, SHADOW, UI_ATTR, msg, number, mmText, sameMargins } = varimargo.core;
+  const { settings } = varimargo;
   const { state } = settings;
-  const { view, refresh, done } = margo.pagination;
+  const { view, refresh, done } = varimargo.pagination;
 
   /** @type {ShadowRoot} */
   let shadow;
@@ -168,13 +168,13 @@
     });
     $("print").addEventListener("click", async () => { await done(); window.print(); });
     $("close").addEventListener("click", () => location.reload());
-    window.addEventListener("resize", margo.overlay.placeFolios);
+    window.addEventListener("resize", varimargo.overlay.placeFolios);
     // The pages keep clear of bar and proof sheet, whatever their size.
     new ResizeObserver(() => {
       const { style } = document.documentElement;
       style.setProperty("--pm-bar", `${height()}px`);
       style.setProperty("--pm-card", `${card.offsetWidth + 48}px`);
-      margo.overlay.placeFolios();
+      varimargo.overlay.placeFolios();
     }).observe(card);
   }
 
@@ -182,7 +182,7 @@
 
   /** Offer access to the servers whose stylesheets cannot be read, if any. */
   async function offerAccess() {
-    const origins = await margo.styles.offerAccess();
+    const origins = await varimargo.styles.offerAccess();
     $("perm").hidden = origins.length === 0;
     if (!origins.length) return;
     $("perm-hosts").textContent = origins.map((pattern) => new URL(pattern.slice(0, -2)).host).join(", ");
@@ -191,23 +191,23 @@
 
   /** The user allowed access (reported by the service worker). */
   async function accessGranted() {
-    await margo.styles.loadBlocked();
+    await varimargo.styles.loadBlocked();
     $("perm").hidden = true;
     refresh();
   }
 
-  /** Replace the page by Margo's interface. */
+  /** Replace the page by Varimargo's interface. */
   function build() {
     const style = document.createElement("style");
     style.setAttribute(UI_ATTR, "style");
-    style.textContent = margo.look.EDITOR_CSS;
+    style.textContent = varimargo.look.EDITOR_CSS;
     document.head.appendChild(style);
     document.body.replaceChildren();
 
     const host = document.createElement("div");
     host.setAttribute(UI_ATTR, "toolbar");
     shadow = host.attachShadow(/** @type {ShadowRootInit} */ (SHADOW));
-    shadow.innerHTML = margo.look.TOOLBAR_HTML;
+    shadow.innerHTML = varimargo.look.TOOLBAR_HTML;
     document.documentElement.appendChild(host);
     connectMargins();
     connectPaper();
@@ -217,5 +217,5 @@
     chrome.runtime.onMessage.addListener((message) => { if (message?.type === "access-granted") accessGranted(); });
   }
 
-  margo.toolbar = { build, update, commitField, showValues, setStatus, summary, height, offerAccess };
+  varimargo.toolbar = { build, update, commitField, showValues, setStatus, summary, height, offerAccess };
 })();

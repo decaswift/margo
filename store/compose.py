@@ -17,9 +17,9 @@ M, MD, INK = "#e4007c", "#8d004d", "#1d1b20"
 
 TEXT = {
     "de": {
-        "brand": "Margo",
+        "brand": "Varimargo",
         "tag": "Druckränder je Seite",
-        "pages": ("Jede Seite ihr eigener Rand.", "Margo setzt die Webseite in Druckseiten. Die Ränder jeder Seite ziehst du einzeln, der Text fließt mit."),
+        "pages": ("Jede Seite ihr eigener Rand.", "Varimargo setzt die Webseite in Druckseiten. Die Ränder jeder Seite ziehst du einzeln, der Text fließt mit."),
         "drag": ("Millimetergenau ziehen.", "Der Hinweis zeigt den Wert, beim Loslassen bricht der Text neu um."),
         "sheet": ("Werte tippen, Ränder koppeln.", "Der Prüfbogen zeigt die Ränder der gewählten Seite. Oben und unten oder links und rechts gehen auf Wunsch gemeinsam."),
         "fixed": ("Oder alle Seiten gleich.", "Ein Satz Ränder für das ganze Dokument. Die Einzelwerte ruhen, bis du zurückschaltest."),
@@ -27,9 +27,9 @@ TEXT = {
         "t_all": "15 mm rundum", "t_top": "oben 42 mm", "t_side": "seitlich 28 mm", "t_pdf": "PDF · A4 · eigene Ränder je Seite",
     },
     "en": {
-        "brand": "Margo",
+        "brand": "Varimargo",
         "tag": "Print margins per page",
-        "pages": ("Every page its own margins.", "Margo sets the web page as print pages. Drag the margins of each page separately, and the text flows along."),
+        "pages": ("Every page its own margins.", "Varimargo sets the web page as print pages. Drag the margins of each page separately, and the text flows along."),
         "drag": ("Drag to the millimetre.", "The tip shows the value; let go and the text reflows."),
         "sheet": ("Type values, couple margins.", "The proof sheet shows the margins of the selected page. Top and bottom, or left and right, can move together."),
         "fixed": ("Or all pages alike.", "One set of margins for the whole document. The values per page rest until you switch back."),
@@ -45,7 +45,7 @@ FONTS = """
 @font-face { font-family: P; src: url(file:///repo/fonts/ibmplexsans-normal-latin-ext.woff2); font-weight: 400 600; unicode-range: U+0100-024F; }
 """
 # The icon with the colours inverted (white sheet, magenta m), for magenta grounds.
-LOGO_W = f"""<svg viewBox="0 0 24 24" class="logo"><path fill="#fff" d="M6.3 2.5h8.2l5 5v12.2a1.8 1.8 0 0 1-1.8 1.8H6.3a1.8 1.8 0 0 1-1.8-1.8V4.3a1.8 1.8 0 0 1 1.8-1.8z"/><path fill="{M}" stroke="{MD}" stroke-width=".9" stroke-linejoin="round" d="M14.5 2.5v3.2a1.8 1.8 0 0 0 1.8 1.8h3.2z"/><path fill="none" stroke="{M}" stroke-width="2.1" stroke-linecap="round" d="M7.7 17.2V10.8M7.7 12.95a2.15 2.15 0 0 1 4.3 0V17.2M12 12.95a2.15 2.15 0 0 1 4.3 0V17.2"/></svg>"""
+LOGO_W = f"""<svg viewBox="0 0 24 24" class="logo"><path fill="#fff" d="M6.3 2.5h8.2l5 5v12.2a1.8 1.8 0 0 1-1.8 1.8H6.3a1.8 1.8 0 0 1-1.8-1.8V4.3a1.8 1.8 0 0 1 1.8-1.8z"/><path fill="{M}" stroke="{MD}" stroke-width=".9" stroke-linejoin="round" d="M14.5 2.5v3.2a1.8 1.8 0 0 0 1.8 1.8h3.2z"/><path fill="none" stroke="{M}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" d="M8.2 10.9L12 17.2L15.8 10.9"/></svg>"""
 
 BASE = f"""{FONTS}
 * {{ box-sizing: border-box; margin: 0; }}
@@ -139,10 +139,10 @@ def tile(name, lang):
     t = TEXT[lang]
     css = f"""
     body {{ background: linear-gradient(135deg, {M}, {MD}); }} .o {{ position: absolute; border: 1.5px solid rgba(255,255,255,.28); border-radius: 3px; width: 120px; height: 170px; }}
-    .w {{ position: absolute; left: 36px; top: 84px; font: italic 600 88px/1 G; color: #fff; }}
-    .caps {{ position: absolute; left: 40px; top: 186px; color: #fff; opacity: .85; font: 600 13px/1 P; letter-spacing: .18em; text-transform: uppercase; }}"""
+    .w {{ position: absolute; left: 36px; top: 92px; font: italic 600 72px/1 G; color: #fff; }}
+    .caps {{ position: absolute; left: 40px; top: 180px; color: #fff; opacity: .85; font: 600 13px/1 P; letter-spacing: .18em; text-transform: uppercase; }}"""
     body = (f'<div class="o" style="left:280px;top:40px;transform:rotate(8deg)"></div><div class="o" style="left:330px;top:70px;transform:rotate(-6deg)"></div>'
-            f'<div class="w">Margo</div><div class="caps">{t["tag"]}</div>')
+            f'<div class="w">Varimargo</div><div class="caps">{t["tag"]}</div>')
     write(name, 440, 280, css, body, lang)
 
 

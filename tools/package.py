@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the Chrome Web Store package: dist/margo-<version>.zip.
+"""Build the Chrome Web Store package: dist/varimargo-<version>.zip.
 
 Only what the extension needs goes in (allowlist below); every file the
 manifest or the service worker names must exist, and nothing outside the
@@ -126,7 +126,7 @@ def main():
 
     dist = Path(args.dist)
     dist.mkdir(parents=True, exist_ok=True)
-    target = dist / f"margo-{version}.zip"
+    target = dist / f"varimargo-{version}.zip"
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
         for rel in included:
             zf.write(ROOT / rel, rel)

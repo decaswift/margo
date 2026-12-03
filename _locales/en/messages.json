@@ -1,7 +1,7 @@
 {
   "extName": {
-    "message": "Margo – Print margins per page",
-    "description": "Name in the store and in chrome://extensions, at most 75 characters; the addition tells it from other extensions called Margo"
+    "message": "Varimargo – Print margins per page",
+    "description": "Name in the store and in chrome://extensions, at most 75 characters; the addition says what it does"
   },
   "extDescription": {
     "message": "Drag the print margins of every page separately, watch the text reflow, then print.",
@@ -56,7 +56,7 @@
     "message": "Close"
   },
   "closeTitle": {
-    "message": "Close Margo and reload the page"
+    "message": "Close Varimargo and reload the page"
   },
   "proofSheet": {
     "message": "Proof sheet",
@@ -66,11 +66,11 @@
     "message": "Collapse or expand the proof sheet"
   },
   "permNotice": {
-    "message": "Part of the styling is on $1. Margo may not read these files yet; without them, colours or fonts are missing in preview and print.",
+    "message": "Part of the styling is on $1. Varimargo may not read these files yet; without them, colours or fonts are missing in preview and print.",
     "description": "$1 = list of servers (HTML element)"
   },
   "permFrameTitle": {
-    "message": "Allow Margo to access this server"
+    "message": "Allow Varimargo to access this server"
   },
   "permAllow": {
     "message": "Allow access",
@@ -80,7 +80,7 @@
     "message": "Allowed."
   },
   "permDenied": {
-    "message": "Not allowed; Margo prints without this styling."
+    "message": "Not allowed; Varimargo prints without this styling."
   },
   "defaultsAll": {
     "message": "Default for all pages"
@@ -200,10 +200,10 @@
   },
   "consentTitle": {
     "message": "Before you start",
-    "description": "Dialog before Margo reads a page for the first time"
+    "description": "Dialog before Varimargo reads a page for the first time"
   },
   "consentText": {
-    "message": "Margo reads the content of this page to lay it out as print pages. So that your margins are there again next time, it stores them together with the page's address. Both stay in your browser."
+    "message": "Varimargo reads the content of this page to lay it out as print pages. So that your margins are there again next time, it stores them together with the page's address. Both stay in your browser."
   },
   "consentAccept": {
     "message": "I agree"
@@ -215,10 +215,10 @@
     "message": "Privacy policy"
   },
   "privacyUrl": {
-    "message": "https://decaswift.github.io/margo/privacy.html"
+    "message": "https://varimargo.com/privacy.html"
   },
   "forgetAll": {
-    "message": "Delete everything Margo has stored",
+    "message": "Delete everything Varimargo has stored",
     "description": "Deletes the settings of all pages, the consent and the access to other servers"
   },
   "forgetConfirm": {

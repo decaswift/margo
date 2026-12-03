@@ -9,7 +9,7 @@
  * @property {string|null} text null while the user's permission is missing
  */
 (() => {
-  const { MM, UI_ATTR } = margo.core;
+  const { MM, UI_ATTR } = varimargo.core;
 
   /** @type {Sheet[]} in document order */
   let sheets = [];
@@ -25,7 +25,7 @@
    */
   async function fetchText(url) {
     const res = await chrome.runtime.sendMessage({ type: "fetch-css", url });
-    if (res.error) console.info("margo: stylesheet not readable", url, res.error);
+    if (res.error) console.info("varimargo: stylesheet not readable", url, res.error);
     return res.text ?? (res.needsAccess ? null : "");
   }
 
@@ -72,14 +72,14 @@
     for (const sheet of document.adoptedStyleSheets) sheets.push(...await read(sheet, document.baseURI, []));
   }
 
-  /** Take the page's styles out of the document; Margo's interface replaces it. */
+  /** Take the page's styles out of the document; Varimargo's interface replaces it. */
   function removeOriginals() {
     document.querySelectorAll("link[rel~='stylesheet'], style").forEach((el) => el.remove());
     document.adoptedStyleSheets = [];
   }
 
   // ---------- stylesheets that need permission ----------
-  // Margo asks for no host permissions up front. A stylesheet that neither the
+  // Varimargo asks for no host permissions up front. A stylesheet that neither the
   // page nor the service worker may read stays a gap until the user allows
   // access to its server (notice in the proof sheet, permission.html).
 
@@ -144,7 +144,7 @@
   /**
    * CSS text of the rules that apply, with @media resolved. Left out: imports,
    * which were collected separately, and @page rules of the site, which would
-   * override the margins set in Margo.
+   * override the margins set in Varimargo.
    */
   function resolveMedia(rules, win) {
     let out = "";
@@ -166,7 +166,7 @@
 
   /** @returns {Record<string, string>[]} stylesheets for Paged.js: {base address: text} */
   function forPrint() {
-    const { state, pageSize, fit } = margo.settings;
+    const { state, pageSize, fit } = varimargo.settings;
     const [w, h] = pageSize();
     const m = fit(state.defaults);
     const win = windowOfSize((w - m.left - m.right) * MM, (h - m.top - m.bottom) * MM);
@@ -177,5 +177,5 @@
     });
   }
 
-  margo.styles = { collect, removeOriginals, offerAccess, loadBlocked, forPrint };
+  varimargo.styles = { collect, removeOriginals, offerAccess, loadBlocked, forPrint };
 })();

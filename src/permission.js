@@ -8,7 +8,7 @@ const msg = document.getElementById("msg");
 const allow = /** @type {HTMLButtonElement} */ (document.getElementById("allow"));
 const msgText = (key) => chrome.i18n.getMessage(key);
 document.documentElement.lang = chrome.i18n.getUILanguage();
-document.title = "Margo: " + msgText("permAllow");
+document.title = "Varimargo: " + msgText("permAllow");
 allow.textContent = msgText("permAllow");
 
 // Asked before the click: Chrome wants the request right after it.
@@ -22,7 +22,7 @@ allow.addEventListener("click", async () => {
   try {
     granted = await chrome.permissions.request({ origins: await offered });
   } catch (err) {
-    console.error("margo:", err);
+    console.error("varimargo:", err);
   }
   msg.textContent = msgText(granted ? "permGranted" : "permDenied");
   allow.hidden = granted;
