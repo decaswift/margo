@@ -38,7 +38,7 @@ Die Oberfläche heißt intern „Marginalie“: oben eine schlanke Leiste, recht
    Ziel „Als PDF speichern“ ergibt ein PDF.
 7. **Schließen** lädt die Seite neu, wie sie vorher war.
 
-Die Einstellungen werden samt Modus und Kopplung je Adresse gespeichert (`chrome.storage.local`). Beim nächsten Aufruf derselben Seite sind sie wieder da.
+Die Einstellungen werden samt Modus und Kopplung je Adresse gespeichert (`chrome.storage.local`). Beim nächsten Aufruf derselben Seite sind sie wieder da. In Inkognito-Fenstern speichert Margo nichts.
 
 **Sprache:** Margo spricht die Sprache von Chromes Oberfläche, Deutsch oder Englisch; jede andere bekommt Englisch. Zahlen schreibt es nach derselben Sprache (17,5 mm bzw. 17.5 mm).
 

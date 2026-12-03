@@ -240,6 +240,45 @@ def test_consent(ctx, page):
     check(worker(ctx).evaluate("chrome.storage.local.get('consent')") == {"consent": True}, "consent: agreed once, remembered")
 
 
+def test_incognito(ctx):
+    """In an incognito window Margo works but stores nothing. Playwright does not
+    see that window, so a page of the extension drives it."""
+    ext_id = worker(ctx).url.split("/")[2]
+    settings = ctx.new_page()
+    settings.goto("chrome://extensions")
+    # Without developer mode Chrome disables an unpacked extension when it reloads.
+    settings.evaluate("chrome.developerPrivate.updateProfileConfiguration({ inDeveloperMode: true })")
+    settings.evaluate("(id) => chrome.developerPrivate.updateExtensionConfiguration({ extensionId: id, incognitoAccess: true })", ext_id)
+    settings.wait_for_timeout(1500)  # Chrome reloads the extension
+    settings.goto(f"chrome-extension://{ext_id}/src/permission.html")
+    result = settings.evaluate("""async (url) => {
+        const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+        await chrome.storage.local.clear();
+        await chrome.storage.local.set({ consent: true });
+        const win = await chrome.windows.create({ url, incognito: true });
+        const tabId = win.tabs[0].id;
+        await wait(2000);
+        await chrome.scripting.executeScript({ target: { tabId }, files: ["vendor/paged.min.js", "src/editor.js"] });
+        const run = async (func) => (await chrome.scripting.executeScript({ target: { tabId }, func }))[0].result;
+        let status = "";
+        for (let i = 0; i < 60 && !/^\\d+ /.test(status); i++) {
+            await wait(500);
+            status = await run(() => document.querySelector('[data-margo-ui=toolbar]')?.shadowRoot.getElementById('status')?.textContent ?? '');
+        }
+        await run(() => { const s = document.querySelector('[data-margo-ui=toolbar]').shadowRoot.getElementById('size');
+            s.value = 'A5'; s.dispatchEvent(new Event('change')); });
+        await wait(1500);
+        const size = await run(() => document.querySelector('[data-margo-ui=toolbar]').shadowRoot.getElementById('paper').textContent);
+        const incognito = await run(() => chrome.extension.inIncognitoContext);
+        await chrome.windows.remove(win.id);
+        return { incognito, status, size, stored: Object.keys(await chrome.storage.local.get(null)) };
+    }""", URL)
+    settings.close()
+    check(result["incognito"] and re.match(r"\d+ ", result["status"]) is not None and result["size"].startswith("A5"),
+          f"incognito: the editor works there: {result}")
+    check(result["stored"] == ["consent"], f"incognito: nothing stored: {result['stored']}")
+
+
 def test_english(p):
     """English UI: texts from _locales/en, English number format."""
     with tempfile.TemporaryDirectory() as profile:
@@ -263,6 +302,7 @@ def test_english(p):
         check(re.search(r"__MSG_|\b(statusPages|titlePage|sideTop)\b", ui_text) is None, "en: no raw message keys")
         page.screenshot(path=f"{OUT}/editor-en.png")
         check(not errors, f"en: no page errors: {errors}")
+        test_incognito(ctx)
         ctx.close()
 
 
