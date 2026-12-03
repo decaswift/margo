@@ -21,6 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 INCLUDE = [
     "manifest.json",
+    "LICENSE",
     "_locales/*/messages.json",
     "src/*.js",
     "src/*.html",

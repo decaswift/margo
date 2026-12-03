@@ -119,7 +119,7 @@ tools/package.py                       # dist/margo-<version>.zip aus der Versio
 tools/package.py --set-version 0.2.0   # Version vorher in manifest.json setzen
 ```
 
-Ins Paket kommt nur, was die Liste in `tools/package.py` erlaubt (Manifest, `_locales/`, `src/`, `vendor/paged.min.js` mit Lizenz, Schriften mit Lizenzen, Icons); jede Datei, die Manifest oder Service Worker nennen, muss darin sein. Stand 0.1.0: 21 Dateien, 490 KB. Die Datei lädt man im Developer Dashboard des Stores hoch; jede neue Fassung braucht eine höhere Version.
+Ins Paket kommt nur, was die Liste in `tools/package.py` erlaubt (Manifest, `LICENSE`, `_locales/`, `src/`, `vendor/paged.min.js` mit Lizenz, Schriften mit Lizenzen, Icons); jede Datei, die Manifest oder Service Worker nennen, muss darin sein. Stand 0.1.0: 22 Dateien, 502 KB. Die Datei lädt man im Developer Dashboard des Stores hoch; jede neue Fassung braucht eine höhere Version.
 
 ## Store-Bilder
 
@@ -134,3 +134,13 @@ Ins Paket kommt nur, was die Liste in `tools/package.py` erlaubt (Manifest, `_lo
 Die Kachel ist ein Verlauf von Magenta nach Dunkelmagenta mit der Wortmarke und „Druckränder je Seite“. Die erste Aussage steht vorn, weil der Store das erste Bild am größten zeigt; „Hell und dunkel“ fiel heraus, weil ein Fächer weißer Druckseiten die dunkle Oberfläche nicht zeigt.
 
 Die Bilder sind keine Montagen aus Entwürfen: `store/build.sh` (Docker, auf dem gang-hub mit `DOCKER_CONTEXT=rootless`) baut das Paket, öffnet eine erfundene Backblog-Seite (`store/site.py`, „Krume & Kruste“ / „Crumb & Crust“) in Chromium, startet Margo und nimmt den Editor auf (`store/capture.py`, dabei auch die Lage von Hinweis, Prüfbogen und Umschalter). `store/compose.py` setzt daraus die Bilder mit den Texten beider Sprachen, `store/render.py` rendert sie. Nach einer Änderung der Oberfläche reicht ein neuer Lauf; die Ergebnisse gehören ins Repo, Zwischenstände (`store/out/`) nicht.
+
+## Datenschutzerklärung
+
+`docs/datenschutz.html` und `docs/privacy.html` sind die Datenschutzerklärung auf Deutsch und Englisch, `docs/index.html` verweist auf beide. Sie sollen über GitHub Pages unter `https://decaswift.github.io/margo/datenschutz.html` und `…/privacy.html` erscheinen (in den Einstellungen des Repos: Pages, „Deploy from a branch“, `main`, Ordner `/docs`); die englische Adresse kommt ins Developer Dashboard des Stores. Die Seiten laden nichts von fremden Servern: Schriften und Icon liegen in `docs/`.
+
+Ändert sich, was Margo liest, speichert, lädt oder an Berechtigungen braucht, ändern sich beide Seiten im selben Branch, samt Datum unter der Überschrift.
+
+## Lizenz
+
+Copyright (C) 2026 DecaSwift UG (haftungsbeschränkt). Margo steht unter der GNU General Public License, Version 3 (SPDX: `GPL-3.0-only`, Text in [LICENSE](LICENSE)). Mitgeliefert und unter eigener Lizenz: Paged.js 0.4.3 (MIT, `vendor/PAGEDJS-LICENSE.md`, Quelltext im npm-Paket `pagedjs`), EB Garamond und IBM Plex Sans (SIL Open Font License, `fonts/OFL-*.txt`).
