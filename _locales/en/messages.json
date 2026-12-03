@@ -197,5 +197,24 @@
   },
   "landscapeShort": {
     "message": "landscape"
+  },
+  "consentTitle": {
+    "message": "Before you start",
+    "description": "Dialog before Margo reads a page for the first time"
+  },
+  "consentText": {
+    "message": "Margo reads the content of this page to lay it out as print pages. So that your margins are there again next time, it stores them together with the page's address. Both stay in your browser."
+  },
+  "consentAccept": {
+    "message": "I agree"
+  },
+  "consentCancel": {
+    "message": "Cancel"
+  },
+  "consentPrivacy": {
+    "message": "Privacy policy"
+  },
+  "privacyUrl": {
+    "message": "https://decaswift.github.io/margo/privacy.html"
   }
 }

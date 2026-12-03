@@ -181,5 +181,23 @@
   },
   "landscapeShort": {
     "message": "quer"
+  },
+  "consentTitle": {
+    "message": "Bevor es losgeht"
+  },
+  "consentText": {
+    "message": "Margo liest den Inhalt dieser Seite, um sie in Druckseiten zu setzen. Damit deine Ränder beim nächsten Mal wieder da sind, speichert es sie zusammen mit der Adresse der Seite. Beides bleibt in deinem Browser."
+  },
+  "consentAccept": {
+    "message": "Einverstanden"
+  },
+  "consentCancel": {
+    "message": "Abbrechen"
+  },
+  "consentPrivacy": {
+    "message": "Datenschutzerklärung"
+  },
+  "privacyUrl": {
+    "message": "https://decaswift.github.io/margo/datenschutz.html"
   }
 }

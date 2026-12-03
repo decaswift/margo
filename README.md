@@ -18,6 +18,7 @@ Nach einem `git pull` auf `chrome://extensions` bei der Erweiterung auf ↻ klic
 Die Oberfläche heißt intern „Marginalie“: oben eine schlanke Leiste, rechts ein Prüfbogen, links neben jeder Seite ihre Nummer wie eine Randnotiz im Buch. Hell und dunkel richten sich nach der Systemeinstellung.
 
 1. Die Seite öffnen, die gedruckt werden soll, und auf das Symbol der Erweiterung klicken.
+   Beim allerersten Mal fragt Margo, ob du einverstanden bist, dass es die Seite liest und Ränder speichert (Vorgabe des Chrome Web Store).
 2. Die Seite wird umbrochen; rechts oben steht, wie viele Seiten es sind. Jede Seite zeigt ihren Satzspiegel gestrichelt und in jedem Rand dessen Wert in mm. Werte, die vom Standard abweichen, sind magenta; beim Ziehen sind die gerade geänderten Werte magenta hinterlegt.
 3. **Ränder gelten für** (Umschalter oben):
    - **Jede Seite einzeln:** Jede Seite hat ihre eigenen Ränder. Das ist der Standard.
