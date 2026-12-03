@@ -120,3 +120,17 @@ tools/package.py --set-version 0.2.0   # Version vorher in manifest.json setzen
 ```
 
 Ins Paket kommt nur, was die Liste in `tools/package.py` erlaubt (Manifest, `_locales/`, `src/`, `vendor/paged.min.js` mit Lizenz, Schriften mit Lizenzen, Icons); jede Datei, die Manifest oder Service Worker nennen, muss darin sein. Stand 0.1.0: 21 Dateien, 490 KB. Die Datei lädt man im Developer Dashboard des Stores hoch; jede neue Fassung braucht eine höhere Version.
+
+## Store-Bilder
+
+`store/images/de/` und `store/images/en/` enthalten je fünf Screenshots (1280 × 800) und die kleine Werbekachel (440 × 280) als JPEG, wie der Store sie verlangt (ohne Transparenz). Gewählt am 03.12.2026 aus zwei Runden mit 34 Entwürfen, in dieser Reihenfolge:
+
+1. **Fächer:** drei echte Druckseiten mit ihren Rändern, „Jede Seite ihr eigener Rand.“
+2. **Lupe** auf den Hinweis beim Ziehen, „Millimetergenau ziehen.“
+3. **Duoton** mit farbiger Lupe auf den Prüfbogen, „Werte tippen, Ränder koppeln.“
+4. **Lupe** auf den Umschalter, „Oder alle Seiten gleich.“
+5. **Fächer:** „Drucken oder als PDF sichern.“
+
+Die Kachel ist ein Verlauf von Magenta nach Dunkelmagenta mit der Wortmarke und „Druckränder je Seite“. Die erste Aussage steht vorn, weil der Store das erste Bild am größten zeigt; „Hell und dunkel“ fiel heraus, weil ein Fächer weißer Druckseiten die dunkle Oberfläche nicht zeigt.
+
+Die Bilder sind keine Montagen aus Entwürfen: `store/build.sh` (Docker, auf dem gang-hub mit `DOCKER_CONTEXT=rootless`) baut das Paket, öffnet eine erfundene Backblog-Seite (`store/site.py`, „Krume & Kruste“ / „Crumb & Crust“) in Chromium, startet Margo und nimmt den Editor auf (`store/capture.py`, dabei auch die Lage von Hinweis, Prüfbogen und Umschalter). `store/compose.py` setzt daraus die Bilder mit den Texten beider Sprachen, `store/render.py` rendert sie. Nach einer Änderung der Oberfläche reicht ein neuer Lauf; die Ergebnisse gehören ins Repo, Zwischenstände (`store/out/`) nicht.
