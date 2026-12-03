@@ -3,8 +3,9 @@
  * The user's settings for this web page and the rules for margins.
  *
  * Margins belong to page numbers, not to content: "page 2 has 42 mm at the
- * top" stays true when the text reflows. Pages without an entry in `pages`
- * use `defaults`. The settings are stored per address (without fragment).
+ * top" stays true when the text reflows. A page uses its entry in `pages`,
+ * else `rest` if it is far enough back, else `defaults`. The settings are
+ * stored per address (without fragment).
  *
  * @typedef {object} Settings
  * @property {string} size key of core.SIZES
@@ -15,6 +16,8 @@
  * @property {boolean} printFixed print elements with position: fixed
  * @property {Margins} defaults
  * @property {Record<number, Margins>} pages page number -> own margins
+ * @property {{from: number, margins: Margins}|null} rest margins of page `from`
+ *   and all pages after it, however many there are ("Apply from here on")
  * @property {{tb: boolean, lr: boolean}} link coupled opposite margins
  */
 (() => {
@@ -29,6 +32,7 @@
     printFixed: false,
     defaults: { top: 15, right: 15, bottom: 15, left: 15 },
     pages: {},
+    rest: null,
     link: { tb: false, lr: false },
   });
   const state = initial();
@@ -38,12 +42,15 @@
 
   // ---------- storage ----------
 
+  /** False after "Delete everything": the consent is gone until the next start. */
+  let mayStore = true;
+
   /**
    * Write to the extension's storage, except in incognito windows: they share
    * it with normal ones, and a write would leave the page's address behind.
    */
   async function store(items) {
-    if (!chrome.extension.inIncognitoContext) await chrome.storage.local.set(items);
+    if (mayStore && !chrome.extension.inIncognitoContext) await chrome.storage.local.set(items);
   }
 
   async function load() {
@@ -68,7 +75,9 @@
 
   /** Back to the initial settings; the service worker deletes what is stored. */
   async function forgetEverything() {
-    await chrome.runtime.sendMessage({ type: "forget-everything" });
+    mayStore = false;
+    const res = await chrome.runtime.sendMessage({ type: "forget-everything" });
+    if (res.error) throw new Error(res.error);
     Object.assign(state, initial());
     events.changed();
   }
@@ -77,7 +86,6 @@
 
   const isVertical = (side) => side === "top" || side === "bottom";
   const individual = () => state.mode === "individual";
-  const hasOwnMargins = (n) => individual() && n in state.pages;
   const linked = (side) => (isVertical(side) ? state.link.tb : state.link.lr);
 
   /** @returns {[number, number]} width and height in mm as printed */
@@ -120,10 +128,21 @@
     return out;
   }
 
-  /** Give page n its own margins; equal to the defaults means: none of its own. */
+  /** What page n uses unless it has an entry of its own. */
+  const inherited = (n) => (state.rest && n >= state.rest.from ? state.rest.margins : state.defaults);
+  const individualMargins = (n) => state.pages[n] ?? inherited(n);
+
+  /** The margins of page n as they apply now. @returns {Margins} */
+  const marginsOf = (n) => fit(individual() ? individualMargins(n) : state.defaults);
+
+  /** Does page n differ from the defaults (also while "fixed" ignores it)? */
+  const differs = (n) => !sameMargins(individualMargins(n), state.defaults);
+  const hasOwnMargins = (n) => individual() && differs(n);
+
+  /** Give page n its own margins; equal to what it inherits means: none of its own. */
   function setPageMargins(n, margins) {
     const pages = { ...state.pages };
-    if (sameMargins(margins, state.defaults)) delete pages[n];
+    if (sameMargins(margins, inherited(n))) delete pages[n];
     else pages[n] = { ...margins };
     update({ pages });
   }
@@ -142,19 +161,14 @@
     update({ defaults: { ...state.defaults, ...Object.fromEntries(changed.map((side) => [side, after[side]])) } });
   }
 
-  /** Give page n and all following pages the same margins. */
-  function applyFrom(n, margins, pageCount) {
-    const pages = {};
-    for (const [k, own] of Object.entries(state.pages)) if (Number(k) < n) pages[k] = own;
-    for (let k = n; k <= pageCount; k++) pages[k] = { ...margins };
-    update({ pages });
+  /** Give page n and all pages after it the same margins. */
+  function applyFrom(n, margins) {
+    const pages = Object.fromEntries(Object.entries(state.pages).filter(([k]) => Number(k) < n));
+    update({ pages, rest: { from: n, margins: { ...margins } } });
   }
 
-  function resetPage(n) {
-    const pages = { ...state.pages };
-    delete pages[n];
-    update({ pages });
-  }
+  const resetPage = (n) => setPageMargins(n, state.defaults);
+  const resetAllPages = () => update({ pages: {}, rest: null });
 
   /** The margins as @page rules, which Paged.js understands per page number. */
   function pageCss() {
@@ -163,16 +177,21 @@
       const m = fit(margins);
       return `margin: ${m.top}mm ${m.right}mm ${m.bottom}mm ${m.left}mm;`;
     };
-    let css = `@page { size: ${w}mm ${h}mm; ${declare(state.defaults)} }\n`;
-    if (individual()) {
-      for (const [n, margins] of Object.entries(state.pages)) css += `@page :nth(${n}) { ${declare(margins)} }\n`;
-    }
+    // Every page without a rule of its own gets the last margins. With `rest`
+    // those are its margins, and the pages before it need a rule each.
+    const { rest, pages, defaults } = state;
+    const open = individual() && rest;
+    let css = `@page { size: ${w}mm ${h}mm; ${declare(open ? rest.margins : defaults)} }\n`;
+    if (!individual()) return css;
+    const numbers = new Set(Object.keys(pages).map(Number));
+    for (let n = 1; open && n < rest.from; n++) numbers.add(n);
+    for (const n of numbers) css += `@page :nth(${n}) { ${declare(individualMargins(n))} }\n`;
     return css;
   }
 
   margo.settings = {
     state, events, load, store, update, setLink, forgetEverything,
-    individual, hasOwnMargins, linked, pageSize, withMargin, fit,
-    setPageMargins, commitMargins, applyFrom, resetPage, pageCss,
+    individual, marginsOf, differs, hasOwnMargins, linked, pageSize, withMargin, fit,
+    setPageMargins, commitMargins, applyFrom, resetPage, resetAllPages, pageCss,
   };
 })();

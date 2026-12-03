@@ -60,13 +60,14 @@ function serverPattern(url) {
 
 // Text of a stylesheet. Without a host permission this is a CORS request and
 // succeeds only where the server allows it; with the user's permission for
-// that server, always. Only text/css counts: the page chooses the address, so
+// that server, always. For incognito windows nothing goes to the disk cache,
+// which belongs to the normal profile. Only text/css counts: the page chooses the address, so
 // anything else could be a file the page must not see. `needsAccess` says
 // that the user's permission for the server might help.
-async function fetchStylesheet(url) {
+async function fetchStylesheet(url, incognito = false) {
   let res;
   try {
-    res = await fetch(url, { credentials: "omit" });
+    res = await fetch(url, { credentials: "omit", cache: incognito ? "no-store" : "default" });
   } catch (err) {
     const server = serverPattern(url);
     const needsAccess = server !== null && !(await chrome.permissions.contains({ origins: [server] }));
@@ -82,9 +83,10 @@ async function fetchStylesheet(url) {
 // not in the address of the permission frame: a page can read and copy that
 // address, and could otherwise have Margo ask for access to every website.
 const accessKey = (tabId) => `access:${tabId}`;
-async function offerAccess(tabId, urls) {
-  const origins = [...new Set(urls.map(serverPattern).filter(Boolean))];
-  await chrome.storage.session.set({ [accessKey(tabId)]: origins });
+async function offerAccess(tab, urls) {
+  // A permission stays after the window is closed: none from incognito windows.
+  const origins = tab.incognito ? [] : [...new Set(urls.map(serverPattern).filter(Boolean))];
+  await chrome.storage.session.set({ [accessKey(tab.id)]: origins });
   return { origins };
 }
 async function offeredAccess(tabId) {
@@ -105,17 +107,17 @@ async function forgetEverything() {
 // Messages of the editor (content script) and the permission frame.
 const HANDLERS = {
   "font": async (msg) => ({ data: await fontData(msg.file) }),
-  "fetch-css": (msg) => fetchStylesheet(msg.url),
+  "fetch-css": (msg, tab) => fetchStylesheet(msg.url, tab.incognito),
   "forget-everything": () => forgetEverything(),
-  "offer-access": (msg, tabId) => offerAccess(tabId, msg.urls),
-  "offered-access": (msg, tabId) => offeredAccess(tabId),
+  "offer-access": (msg, tab) => offerAccess(tab, msg.urls),
+  "offered-access": (msg, tab) => offeredAccess(tab.id),
   // The frame cannot reach the editor without the page listening in.
-  "access-granted": async (msg, tabId) => { await chrome.tabs.sendMessage(tabId, { type: "access-granted" }); return {}; },
+  "access-granted": async (msg, tab) => { await chrome.tabs.sendMessage(tab.id, { type: "access-granted" }); return {}; },
 };
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   const handler = Object.hasOwn(HANDLERS, msg?.type) ? HANDLERS[msg.type] : null;
   if (sender.id !== chrome.runtime.id || !sender.tab || !handler) return false;
-  handler(msg, sender.tab.id).then(sendResponse, (err) => sendResponse({ error: String(err) }));
+  handler(msg, sender.tab).then(sendResponse, (err) => sendResponse({ error: String(err) }));
   return true; // answer asynchronously
 });

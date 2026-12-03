@@ -105,7 +105,10 @@
 
   /** @returns {string} HTML of <body>'s content, without scripts and styles */
   function take() {
-    const clone = /** @type {HTMLElement} */ (document.body.cloneNode(true));
+    // In a document of its own, custom elements stay plain markup. Their
+    // constructors may change their children, and then the trees would differ.
+    const inert = document.implementation.createHTMLDocument();
+    const clone = /** @type {HTMLElement} */ (inert.importNode(document.body, true));
     const copies = /** @type {NodeListOf<HTMLElement>} */ (clone.querySelectorAll("*"));
     // Both trees are equal here, so elements pair up by position.
     const copyOf = new Map([...document.body.querySelectorAll("*")].map((el, i) => [el, copies[i]]));

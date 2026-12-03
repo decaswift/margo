@@ -30,6 +30,12 @@ globalThis.margo = {};
   /** Margins always leave at least this much room for text, in both directions. */
   const MIN_CONTENT_MM = 20;
 
+  /**
+   * Closed: scripts of the page cannot reach Margo's controls, and so cannot
+   * trick the user into pressing them. Test builds use "open" (package.py).
+   */
+  const SHADOW = { mode: "closed" };
+
   /** Marks every element Margo itself adds to the document. */
   const UI_ATTR = "data-margo-ui";
 
@@ -57,5 +63,5 @@ globalThis.margo = {};
   /** @param {Margins} a @param {Margins} b */
   const sameMargins = (a, b) => SIDES.every((side) => a[side] === b[side]);
 
-  margo.core = { MM, SIZES, SIDES, OPPOSITE, MIN_CONTENT_MM, UI_ATTR, LABELS, msg, attr, number, mmText, round, sameMargins };
+  margo.core = { MM, SIZES, SIDES, OPPOSITE, MIN_CONTENT_MM, SHADOW, UI_ATTR, LABELS, msg, attr, number, mmText, round, sameMargins };
 })();

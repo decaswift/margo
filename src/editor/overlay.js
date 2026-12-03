@@ -12,6 +12,13 @@
   const TIP_GAP = 14;
   const TIP_EDGE = 4;
 
+  /** Smaller movements of the pointer are a click, not a drag. */
+  const DRAG_PX = 2;
+
+  /** Settles when no margin is being dragged. */
+  let drag = Promise.resolve();
+  const dragEnd = () => drag;
+
   const element = (className) => Object.assign(document.createElement("div"), { className });
 
   /** Text area and the four values, each in the middle of its margin. */
@@ -55,9 +62,8 @@
    * @param {number} n
    * @param {Side} side
    * @param {HTMLElement} overlay
-   * @param {Margins} start margins before the drag
    */
-  function startDrag(ev, n, side, overlay, start) {
+  function startDrag(ev, n, side, overlay) {
     if (ev.button !== 0) return;
     ev.preventDefault();
     select(n);
@@ -66,20 +72,24 @@
     const opposite = OPPOSITE[side];
     const listening = new AbortController();
     const { signal } = listening;
+    drag = new Promise((resolve) => { signal.addEventListener("abort", () => resolve()); });
+    const start = settings.marginsOf(n);
     let margins = start;
+    let moved = false;
     let last = { clientX: ev.clientX, clientY: ev.clientY, shiftKey: ev.shiftKey };
+    // The line follows the pointer from where it was taken hold of.
+    const inward = { top: [0, 1], bottom: [0, -1], left: [1, 0], right: [-1, 0] }[side];
+    const travel = (e) => (e.clientX - ev.clientX) * inward[0] + (e.clientY - ev.clientY) * inward[1];
     handle.setPointerCapture(ev.pointerId);
     overlay.classList.add("pm-dragging");
 
     const move = ({ clientX, clientY, shiftKey }) => {
       last = { clientX, clientY, shiftKey };
+      moved ||= Math.abs(travel(last)) > DRAG_PX;
+      if (!moved) return;
       const coupled = settings.linked(side) !== shiftKey;
       const page = overlay.getBoundingClientRect();
-      const distance = {
-        top: clientY - page.top, bottom: page.bottom - clientY,
-        left: clientX - page.left, right: page.right - clientX,
-      }[side];
-      margins = settings.withMargin(start, side, distance / MM, coupled);
+      margins = settings.withMargin(start, side, start[side] + travel(last) / MM, coupled);
       place(overlay, margins, coupled ? [side, opposite] : [side]);
       const label = coupled ? `${LABELS[side]} = ${LABELS[opposite]}` : LABELS[side];
       showTip(tip, `${label}: ${mmText(margins[side])}`, clientX - page.left, clientY - page.top, page);
@@ -117,12 +127,12 @@
   }
 
   /** A margin line to drag; a double click puts that side back to the default. */
-  function marginLine(n, side, overlay, margins) {
+  function marginLine(n, side, overlay) {
     const line = element(`pm-handle pm-${side}`);
     line.title = msg("handleTitle", LABELS[side]) + (settings.individual() ? msg("handleTitleDbl") : "");
-    line.addEventListener("pointerdown", (ev) => startDrag(ev, n, side, overlay, margins));
+    line.addEventListener("pointerdown", (ev) => startDrag(ev, n, side, overlay));
     line.addEventListener("dblclick", () => {
-      if (settings.individual()) settings.setPageMargins(n, { ...margins, [side]: settings.state.defaults[side] });
+      if (settings.individual()) settings.setPageMargins(n, { ...settings.marginsOf(n), [side]: settings.state.defaults[side] });
     });
     return line;
   }
@@ -133,14 +143,13 @@
    * @param {number} n page number, from 1
    */
   function add(page, n) {
-    const margins = view.measured[n - 1];
     const overlay = element("pm-overlay");
     overlay.dataset.page = String(n);
     overlay.classList.toggle("pm-custom", settings.hasOwnMargins(n));
     const box = element("pm-box");
-    box.append(...SIDES.map((side) => marginLine(n, side, overlay, margins)));
+    box.append(...SIDES.map((side) => marginLine(n, side, overlay)));
     overlay.append(box, ...SIDES.map((side) => element(`pm-value pm-value-${side}`)), element("pm-tip"));
-    place(overlay, margins);
+    place(overlay, settings.marginsOf(n));
     overlay.addEventListener("pointerdown", () => select(n));
     page.append(folio(n), overlay);
     markSelected();
@@ -153,6 +162,7 @@
 
   /** Select page n; the proof sheet shows its margins. */
   function select(n) {
+    margo.toolbar.commitField(); // a value being typed belongs to the old page
     view.selected = n;
     markSelected();
     margo.toolbar.update();
@@ -170,5 +180,5 @@
     classList.toggle("pm-folio-top", [...labels].some((label) => label.getBoundingClientRect().left < 4));
   }
 
-  margo.overlay = { add, placeFolios };
+  margo.overlay = { add, placeFolios, dragEnd };
 })();

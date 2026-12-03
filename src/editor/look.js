@@ -75,7 +75,8 @@
 }
 .pm-tip { display: none; position: absolute; padding: 6px 10px; border-radius: 6px; background: #1d1b20; color: #fff;
   font: 500 12px/1 ${SANS}; font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
-@media print { [${UI_ATTR}], .pm-overlay, .pm-pagelabel { display: none !important; } }
+/* .pm-rendering: a layout still being made, next to the finished one */
+@media print { [${UI_ATTR}], .pm-overlay, .pm-pagelabel, .pm-rendering { display: none !important; } }
 `;
 
   const LOGO = `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">

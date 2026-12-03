@@ -4,10 +4,10 @@
  * the controls and the controls into the settings. The markup is in look.js.
  */
 (() => {
-  const { SIZES, SIDES, UI_ATTR, msg, number, mmText, sameMargins } = margo.core;
+  const { SIZES, SIDES, SHADOW, UI_ATTR, msg, number, mmText, sameMargins } = margo.core;
   const { settings } = margo;
   const { state } = settings;
-  const { view, refresh } = margo.pagination;
+  const { view, refresh, done } = margo.pagination;
 
   /** @type {ShadowRoot} */
   let shadow;
@@ -17,19 +17,22 @@
   /** @returns {any} a control by its id */
   const $ = (id) => shadow.getElementById(id);
 
-  /** The selected page's margins as laid out. */
-  const selectedMargins = () => view.measured[view.selected - 1] ?? state.defaults;
+  const selectedMargins = () => settings.marginsOf(view.selected);
 
   // ---------- showing ----------
 
-  const setStatus = (text) => { if (shadow) $("status").textContent = text; };
+  /** @returns {boolean} false before the toolbar exists */
+  function setStatus(text) {
+    if (shadow) $("status").textContent = text;
+    return Boolean(shadow);
+  }
   const height = () => /** @type {HTMLElement} */ (shadow.querySelector(".bar")).offsetHeight;
 
   /** "6 pages, 2 with own margins" */
   function summary(pageCount) {
     const plural = (one, many, n) => (n === 1 ? msg(one) : msg(many, n));
     const pages = plural("statusPagesOne", "statusPages", pageCount);
-    const own = Object.keys(state.pages).length;
+    const own = Array.from({ length: pageCount }, (_, i) => i + 1).filter(settings.differs).length;
     if (!own) return pages;
     return pages + (settings.individual()
       ? plural("statusCustomOne", "statusCustom", own)
@@ -40,23 +43,29 @@
   const describe = (m) => (SIDES.every((side) => m[side] === m.top)
     ? msg("allRound", mmText(m.top)) : `${SIDES.map((side) => number(m[side])).join(" · ")} mm`);
 
+  /** Write into a field unless the user is typing there. */
+  const show = (input, value) => { if (input !== shadow.activeElement) input.value = value; };
+
   /** Show margins in the fields, also while dragging. */
   function showValues(margins) {
     for (const side of SIDES) {
-      fields.page[side].value = margins[side];
-      if (!settings.individual()) fields.defaults[side].value = margins[side];
+      show(fields.page[side], margins[side]);
+      if (!settings.individual()) show(fields.defaults[side], margins[side]);
     }
   }
+
+  /** Take over a value the user is typing, as if they had left the field. */
+  const commitField = () => /** @type {HTMLElement|null} */ (shadow.activeElement)?.blur();
 
   function showHeading() {
     const own = settings.hasOwnMargins(view.selected);
     const tag = $("sel-tag");
     tag.classList.toggle("std", !own);
     if (settings.individual()) {
-      $("sel-title").innerHTML = msg("titlePage", view.selected, view.measured.length);
+      $("sel-title").innerHTML = msg("titlePage", view.selected, view.pageCount || "…");
       tag.textContent = msg(own ? "ownMargins" : "defaultMargins");
     } else {
-      $("sel-title").innerHTML = msg("titleAll", view.measured.length);
+      $("sel-title").innerHTML = msg("titleAll", view.pageCount || "…");
       tag.textContent = msg("oneMarginAll");
     }
     $("sel-reset").disabled = !own;
@@ -73,7 +82,7 @@
     if (!individual) $("defaults").open = true;
     $("def-sum").textContent = describe(state.defaults);
     showValues(selectedMargins());
-    for (const side of SIDES) fields.defaults[side].value = state.defaults[side];
+    for (const side of SIDES) show(fields.defaults[side], state.defaults[side]);
     $(`mode-${state.mode}`).checked = true;
     for (const axis of ["tb", "lr"]) {
       $(`link-${axis}`).checked = state.link[axis];
@@ -98,9 +107,8 @@
       const input = $(`${prefix}-${side}`);
       input.addEventListener("change", () => {
         const before = current();
-        const value = Number(input.value);
-        const valid = Number.isFinite(value) && value >= 0;
-        const after = valid ? settings.withMargin(before, side, value, settings.linked(side)) : before;
+        const value = input.valueAsNumber; // NaN if empty or not a number
+        const after = value >= 0 ? settings.withMargin(before, side, value, settings.linked(side)) : before;
         input.value = after[side]; // too large or invalid values correct themselves
         if (!sameMargins(before, after)) commit(before, after);
       });
@@ -118,8 +126,8 @@
       shadow.querySelectorAll(`.chain-${axis}`).forEach((b) => b.addEventListener("click", () => link(axis, !state.link[axis])));
     }
     $("sel-reset").addEventListener("click", () => settings.resetPage(view.selected));
-    $("sel-follow").addEventListener("click", () => settings.applyFrom(view.selected, selectedMargins(), view.measured.length));
-    $("all-reset").addEventListener("click", () => settings.update({ pages: {} }));
+    $("sel-follow").addEventListener("click", () => settings.applyFrom(view.selected, selectedMargins()));
+    $("all-reset").addEventListener("click", () => settings.resetAllPages());
   }
 
   function connectPaper() {
@@ -141,8 +149,13 @@
     button.addEventListener("click", async (e) => {
       if (!e.isTrusted) return; // a script of the page could press it too
       if (!armed) { arm(true, "forgetConfirm"); return; }
-      await settings.forgetEverything();
-      arm(false, "forgetDone");
+      try {
+        await settings.forgetEverything();
+        arm(false, "forgetDone");
+      } catch (err) {
+        arm(false, "forgetAll");
+        setStatus(msg("error", err.message));
+      }
     });
   }
 
@@ -153,7 +166,7 @@
       $("card-toggle").textContent = collapsed ? "+" : "–";
       $("card-toggle").setAttribute("aria-expanded", String(!collapsed));
     });
-    $("print").addEventListener("click", () => window.print());
+    $("print").addEventListener("click", async () => { await done(); window.print(); });
     $("close").addEventListener("click", () => location.reload());
     window.addEventListener("resize", margo.overlay.placeFolios);
     // The pages keep clear of bar and proof sheet, whatever their size.
@@ -193,15 +206,16 @@
 
     const host = document.createElement("div");
     host.setAttribute(UI_ATTR, "toolbar");
-    shadow = host.attachShadow({ mode: "open" });
+    shadow = host.attachShadow(/** @type {ShadowRootInit} */ (SHADOW));
     shadow.innerHTML = margo.look.TOOLBAR_HTML;
     document.documentElement.appendChild(host);
     connectMargins();
     connectPaper();
     connectForget();
     connectWindow();
+    update();
     chrome.runtime.onMessage.addListener((message) => { if (message?.type === "access-granted") accessGranted(); });
   }
 
-  margo.toolbar = { build, update, showValues, setStatus, summary, height, offerAccess };
+  margo.toolbar = { build, update, commitField, showValues, setStatus, summary, height, offerAccess };
 })();

@@ -7,7 +7,10 @@ allowlist may slip in. Standard library only.
 
   tools/package.py                      build from manifest.json's version
   tools/package.py --set-version 0.2.0  write the version to manifest.json first
-  tools/package.py --unpacked DIR       also extract the package to DIR (tests)
+  tools/package.py --unpacked DIR       also extract the package to DIR
+  tools/package.py --test-build DIR     the same, prepared for automated browsers:
+                                        may run on localhost without a click on the
+                                        icon, and its shadow roots are open
 """
 import argparse
 import fnmatch
@@ -83,10 +86,23 @@ def check_messages(manifest):
     return errors
 
 
+def prepare_for_tests(ext):
+    path = ext / "manifest.json"
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    manifest["host_permissions"] = ["http://localhost/*"]
+    path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    path = ext / "src/editor/core.js"
+    code = path.read_text(encoding="utf-8")
+    if code.count('mode: "closed"') != 1:
+        sys.exit("shadow roots are not closed in src/editor/core.js")
+    path.write_text(code.replace('mode: "closed"', 'mode: "open"'), encoding="utf-8")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--set-version")
     ap.add_argument("--unpacked")
+    ap.add_argument("--test-build")
     ap.add_argument("--dist", default=str(ROOT / "dist"))
     args = ap.parse_args()
 
@@ -117,12 +133,14 @@ def main():
     size = target.stat().st_size
     print(f"{target} ({len(included)} files, {size / 1024:.0f} KB)")
 
-    if args.unpacked:
-        out = Path(args.unpacked)
+    if args.unpacked or args.test_build:
+        out = Path(args.unpacked or args.test_build)
         if out.exists():
             shutil.rmtree(out)
         with zipfile.ZipFile(target) as zf:
             zf.extractall(out)
+        if args.test_build:
+            prepare_for_tests(out)
         print(f"unpacked to {out}")
 
 

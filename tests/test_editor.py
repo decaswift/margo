@@ -154,6 +154,61 @@ def test_builder(ctx):
     page.close()
 
 
+def test_edge(ctx):
+    """Traps found in review: each of these once lost or changed margins."""
+    page = ctx.new_page()
+    url = URL.replace("fixture", "edge")
+    page.goto(url)
+    start_editor(ctx, page, url)
+    pages = lambda: int(re.match(r"\d+", status(page)).group())
+    settled = lambda: (page.wait_for_timeout(250), wait_rendered(page))
+    check(pages() >= 3, f"edge: custom elements that change their children do no harm ({pages()} pages)")
+    check(near(margins(page, 1), top=15) and near(margins(page, 2), left=15), "edge: @page rules of the site do not count")
+
+    top, right = page.locator("#sel-top"), page.locator("#sel-right")
+    top.click(click_count=3)
+    page.keyboard.type("40")
+    page.locator('.pm-overlay[data-page="1"]').click(position={"x": 300, "y": 500})
+    settled()
+    check(near(margins(page, 1), top=40), f"edge: a typed value counts when the user clicks on the page: {margins(page, 1)['top']:.1f}")
+
+    top.click(click_count=3)
+    page.keyboard.type("30")
+    page.keyboard.press("Tab")
+    page.keyboard.type("25")
+    page.keyboard.press("Tab")
+    settled()
+    check(near(margins(page, 1), top=30, right=25), f"edge: two values typed in a row both count: {margins(page, 1)}")
+
+    right.click(click_count=3)
+    page.keyboard.press("Delete")
+    page.keyboard.press("Tab")
+    check(right.input_value() == "25", f"edge: an emptied field goes back to its value: {right.input_value()!r}")
+
+    line = page.locator('.pm-overlay[data-page="2"] .pm-top')
+    line.scroll_into_view_if_needed()
+    line.click(position={"x": 100, "y": 11})
+    settled()
+    check(near(margins(page, 2), top=15) and page.locator('.pm-overlay[data-page="2"].pm-custom').count() == 0, "edge: a click on a line moves nothing")
+
+    before = pages()
+    page.locator('.pm-overlay[data-page="1"]').click(position={"x": 300, "y": 500})
+    top.click(click_count=3)
+    page.keyboard.type("120")
+    page.keyboard.press("Enter")
+    settled()
+    page.locator("#sel-follow").click()
+    settled()
+    tops = [round(margins(page, n)["top"]) for n in range(1, pages() + 1)]
+    check(pages() > before and set(tops) == {120}, f"edge: 'apply from here' reaches pages that come into being: {tops}")
+
+    page.evaluate("() => { const d = document.createElement('div'); d.className = 'pm-root pm-rendering'; d.id = 'half'; document.body.append(d); }")
+    page.emulate_media(media="print")
+    check(page.evaluate("getComputedStyle(document.getElementById('half')).display") == "none", "edge: an unfinished layout does not print")
+    page.emulate_media(media="screen")
+    page.close()
+
+
 def test_access(ctx, page):
     """The permission frame asks for the blocked server only, whatever the page does,
     and after the grant the stylesheet applies. Chrome's own prompt cannot be
@@ -255,6 +310,10 @@ def test_forget(ctx, page):
     wait_rendered(page)
     check(stored() == [], f"forget: nothing stored any more: {stored()}")
     check(near(margins(page, 2), top=15, left=15), "forget: page 2 is back on the default margins")
+    page.locator("#landscape").check()
+    page.wait_for_timeout(250)
+    wait_rendered(page)
+    check(stored() == [], f"forget: later changes are not stored without consent: {stored()}")
 
 
 def test_incognito(ctx):
@@ -287,13 +346,15 @@ def test_incognito(ctx):
             s.value = 'A5'; s.dispatchEvent(new Event('change')); });
         await wait(1500);
         const size = await run(() => document.querySelector('[data-margo-ui=toolbar]').shadowRoot.getElementById('paper').textContent);
+        const asks = await run(() => !document.querySelector('[data-margo-ui=toolbar]').shadowRoot.getElementById('perm').hidden);
         const incognito = await run(() => chrome.extension.inIncognitoContext);
         await chrome.windows.remove(win.id);
-        return { incognito, status, size, stored: Object.keys(await chrome.storage.local.get(null)) };
+        return { incognito, asks, status, size, stored: Object.keys(await chrome.storage.local.get(null)) };
     }""", [URL, files])
     settings.close()
     check(result["incognito"] and re.match(r"\d+ ", result["status"]) is not None and result["size"].startswith("A5"),
           f"incognito: the editor works there: {result}")
+    check(result["asks"] is False, "incognito: no lasting access to other servers is offered")
     check(result["stored"] == ["consent"], f"incognito: nothing stored: {result['stored']}")
 
 
@@ -528,6 +589,7 @@ def main():
         test_coupling(ctx, page)
         test_printing(page)
         test_builder(ctx)
+        test_edge(ctx)
 
         # State survives a reload.
         page.reload()

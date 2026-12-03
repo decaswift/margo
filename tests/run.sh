@@ -5,6 +5,7 @@
 #
 # The test copy alone gets a host permission for http://localhost/*: tests
 # cannot click the toolbar icon, which is what grants activeTab in real use.
+# It also gets open shadow roots, so that Playwright can reach the controls.
 # Stylesheets "of other servers" come from 127.0.0.1, which stays foreign:
 #   :8001 with CORS (must load without asking), :8002 without (must ask).
 set -euo pipefail
@@ -12,14 +13,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(dirname "$here")"
 image="${PLAYWRIGHT_IMAGE:-mcr.microsoft.com/playwright/python:v1.57.0-noble}"
 mkdir -p "$here/out"
-python3 "$repo/tools/package.py" --dist "$here/out/dist" --unpacked "$here/out/ext" >/dev/null
-python3 - "$here/out/ext/manifest.json" <<'EOF'
-import json, sys
-p = sys.argv[1]
-m = json.load(open(p))
-m["host_permissions"] = ["http://localhost/*"]
-json.dump(m, open(p, "w"), indent=2)
-EOF
+python3 "$repo/tools/package.py" --dist "$here/out/dist" --test-build "$here/out/ext" >/dev/null
 docker run --rm --ipc=host \
   -v "$here/out/ext:/ext:ro" -v "$repo:/repo:ro" -v "$here/out:/out" \
   "$image" bash -c '

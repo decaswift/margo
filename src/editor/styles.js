@@ -141,10 +141,15 @@
     return modifier === "not" ? !result : result;
   }
 
-  /** CSS text of the rules that apply, with @media resolved. */
+  /**
+   * CSS text of the rules that apply, with @media resolved. Left out: imports,
+   * which were collected separately, and @page rules of the site, which would
+   * override the margins set in Margo.
+   */
   function resolveMedia(rules, win) {
     let out = "";
     for (const rule of rules) {
+      if (rule instanceof CSSImportRule || rule instanceof CSSPageRule) continue;
       if (rule instanceof CSSMediaRule) {
         const queries = [...rule.media];
         if (!queries.length || queries.some((query) => applies(query, win))) out += resolveMedia(rule.cssRules, win);
@@ -152,7 +157,7 @@
         // @supports, @layer, @container, ... may contain @media
         const prelude = rule.cssText.slice(0, rule.cssText.indexOf("{"));
         out += `${prelude}{\n${resolveMedia(rule.cssRules, win)}}\n`;
-      } else if (!(rule instanceof CSSImportRule)) { // imports were collected separately
+      } else {
         out += `${rule.cssText}\n`;
       }
     }

@@ -5,7 +5,7 @@
  * leaves the device. Until then Margo reads nothing from the page.
  */
 (() => {
-  const { UI_ATTR } = margo.core;
+  const { SHADOW, UI_ATTR } = margo.core;
 
   /**
    * Show the dialog and wait for the answer.
@@ -14,7 +14,7 @@
   async function ask() {
     const host = document.createElement("div");
     host.setAttribute(UI_ATTR, "consent");
-    const shadow = host.attachShadow({ mode: "open" });
+    const shadow = host.attachShadow(/** @type {ShadowRootInit} */ (SHADOW));
     shadow.innerHTML = margo.look.CONSENT_HTML;
     document.documentElement.appendChild(host);
     const dialog = shadow.querySelector("dialog");

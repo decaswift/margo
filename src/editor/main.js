@@ -17,12 +17,18 @@
       await margo.styles.collect();
       margo.styles.removeOriginals();
       margo.toolbar.build();
-      margo.settings.events.changed = margo.pagination.refresh;
+      margo.settings.events.changed = () => {
+        margo.toolbar.update();
+        margo.pagination.refresh();
+      };
       await margo.toolbar.offerAccess();
       await margo.pagination.refresh();
     } catch (err) {
       console.error("margo:", err);
-      margo.toolbar.setStatus(margo.core.msg("error", err.message));
+      const text = margo.core.msg("error", err.message);
+      if (margo.toolbar.setStatus(text)) return;
+      window.__margo = false; // no interface yet: say so, and let the icon try again
+      alert(`Margo: ${text}`);
     }
   }
 
