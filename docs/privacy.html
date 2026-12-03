@@ -22,7 +22,7 @@
 <p class="meta">For the Chrome extension Margo · as of 3 December 2026 · applies from version 0.1.0</p>
 
 <div class="summary">
-  <p><strong>In short:</strong> Margo collects no data. The extension works only in your browser, sends nothing to us or anyone else, and has no accounts, analytics or ads.</p>
+  <p><strong>In short:</strong> Margo collects no data. The extension works only in your browser, sends neither content nor settings to us or anyone else, and has no accounts, analytics or ads.</p>
   <p>The only thing it stores is your margin settings, in your browser.</p>
 </div>
 
@@ -44,17 +44,19 @@
 
 <h2><span class="no">4</span>Which connections Margo makes</h2>
 <p>Margo connects to no server of ours and to no third-party service. The fonts and the pagination library (Paged.js) are part of the extension and are not downloaded.</p>
-<p>The one exception is the web page's own stylesheets when they are hosted on a different server than the page, for example a CDN. So that the preview looks like the page, Margo loads these files again from exactly the server the page loads them from anyway:</p>
+<p>So that the preview looks like the page, however, parts of the web page itself are loaded again, from the servers the page names for them.</p>
+<p><strong>Stylesheets</strong> hosted on a different server than the page, for example a CDN, are fetched by Margo:</p>
 <ul>
   <li>without cookies or credentials;</li>
   <li>without asking only if the server explicitly allows reading them (CORS);</li>
   <li>otherwise only after you have given Margo access to that server with “Allow access”.</li>
 </ul>
-<p>As with any request, the server sees your IP address and your browser's user agent. Margo has no influence on this; it is the same request the web page itself makes.</p>
+<p><strong>Images, fonts and embedded content</strong> (such as videos or maps) are shown by your browser in the preview as on the page. It may load them again for this, with the same cookies as usual. This includes images the page would have loaded only on scrolling, so that none is missing in print.</p>
+<p>As with any request, the servers see your IP address and your browser's user agent.</p>
 
 <h2><span class="no">5</span>Permissions</h2>
 <dl>
-  <dt>activeTab</dt><dd>access to the tab in which you click the icon, only while it is open.</dd>
+  <dt>activeTab</dt><dd>access to the tab in which you click the icon, until you close it or go to a different website in it.</dd>
   <dt>scripting</dt><dd>to load the editor into that tab.</dd>
   <dt>storage</dt><dd>for the margin settings described in section 3.</dd>
   <dt>Access to servers</dt><dd>optional, only on your click and per server, for the stylesheets described in section 4. You can withdraw it at any time under <code>chrome://extensions</code> in Margo's “Details”, “Site access”.</dd>
@@ -76,7 +78,7 @@
 <p>If the extension changes in a way that affects this policy, we update it. Every version, with its date, is in the <a href="https://github.com/decaswift/margo/commits/main/docs/privacy.html">history on GitHub</a>.</p>
 </main>
 
-<footer>Margo's source code is public on GitHub: <a href="https://github.com/decaswift/margo">github.com/decaswift/margo</a>. Everything described here can be checked there.</footer>
+<footer>Margo is open source (GPL-3.0): <a href="https://github.com/decaswift/margo">github.com/decaswift/margo</a>. Everything described here can be checked there.</footer>
 </div>
 </body>
 </html>
