@@ -20,7 +20,7 @@ docker run --rm -v "$repo:/repo:ro" python:3.13-slim bash -c '
   set -e
   pip install -q --disable-pip-version-check --root-user-action=ignore ruff==0.14.0 shellcheck-py==0.11.0.1
   cd /repo
-  ruff check --no-cache --config tools/lint/ruff.toml tests tools store
-  shellcheck tests/run.sh store/build.sh tools/check.sh icons/render.sh
+  ruff check --no-cache --config tools/lint/ruff.toml tests tools store manual
+  shellcheck tests/run.sh store/build.sh manual/build.sh tools/check.sh icons/render.sh
   echo "shellcheck: ok"
 '
