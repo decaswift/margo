@@ -6,9 +6,9 @@
 #let date = sys.inputs.date
 #let t = (
   de: (title: "Handbuch", tagline: "Druckränder je Seite", contents: "Inhalt", page: "Seite",
-    colophon: [Varimargo #version, Stand #date. #sym.copyright 2026 DecaSwift UG (haftungsbeschränkt), Kiel. Varimargo ist freie Software (GPL-3.0). Gesetzt aus der EB Garamond und der IBM Plex Sans.]),
+    colophon: [Varimargo #version, Stand #date. #sym.copyright 2026 DecaSwift UG (haftungsbeschränkt), Kiel. Varimargo ist freie Software (GPL-3.0).]),
   en: (title: "Manual", tagline: "Print margins per page", contents: "Contents", page: "Page",
-    colophon: [Varimargo #version, as of #date. #sym.copyright 2026 DecaSwift UG (haftungsbeschränkt), Kiel. Varimargo is free software (GPL-3.0). Set in EB Garamond and IBM Plex Sans.]),
+    colophon: [Varimargo #version, as of #date. #sym.copyright 2026 DecaSwift UG (haftungsbeschränkt), Kiel. Varimargo is free software (GPL-3.0).]),
 ).at(lang)
 
 #let magenta = rgb("#e4007c")
@@ -26,6 +26,8 @@
   costs: (widow: 300%, orphan: 300%, runt: 200%))
 #set par(justify: true, leading: 0.66em, spacing: 1.1em)
 #show enum: set block(below: 1.25em)
+
+#show "Varimargo": set text(hyphenate: false)
 
 // ---------- cover: a sheet with its own margins ----------
 #let m = (top: 118mm, side: 26mm, bottom: 34mm)

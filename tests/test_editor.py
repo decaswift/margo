@@ -275,15 +275,16 @@ def launch(p, profile, lang):
     )
 
 
-def test_consent(ctx, page):
+def test_consent(ctx, page, lang, title, agree):
     """First use: nothing happens to the page until the user agrees."""
     body = "document.body.innerHTML.length"
     before = page.evaluate(body)
     start_editor(ctx, page, consent=False)
-    accept = page.get_by_role("button", name="I agree")
+    accept = page.get_by_role("button", name=agree)
     accept.wait_for(timeout=10000)
     check(page.evaluate(body) == before, "consent: page untouched while the dialog is open")
-    page.screenshot(path=f"{OUT}/consent.png")
+    check(page.locator("[data-varimargo-ui=consent] h2").text_content() == title, f"consent: dialog in the browser's language ({lang})")
+    page.screenshot(path=f"{OUT}/consent-{lang}.png")
     page.evaluate("document.querySelector('[data-varimargo-ui=consent]').shadowRoot.getElementById('accept').click()")
     page.wait_for_timeout(300)
     check(accept.is_visible(), "consent: a script of the page cannot agree")
@@ -366,7 +367,7 @@ def test_english(p):
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(URL)
-        test_consent(ctx, page)
+        test_consent(ctx, page, "en", "Before you start", "I agree")
         check(re.fullmatch(r"\d+ pages", status(page) or "") is not None, f"en: status {status(page)!r}")
         check(page.locator("#sel-title").text_content().startswith("Page 1 of "), f"en: title {page.locator('#sel-title').text_content()!r}")
         check(page.locator("#sel-tag").text_content() == "default margins", "en: tag")
@@ -579,7 +580,7 @@ def main():
         page.on("pageerror", lambda e: errors.append(str(e) + " @ " + (e.stack or "").split("\n")[1:4].__str__()))
         page.on("console", lambda m: m.type == "error" and errors.append(m.text))
         page.goto(URL)
-        start_editor(ctx, page)
+        test_consent(ctx, page, "de", "Bevor es losgeht", "Einverstanden")
 
         test_layout(ctx, page)
         test_drag(page)
