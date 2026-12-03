@@ -116,7 +116,7 @@
   .bar { position: fixed; top: 0; left: 0; right: 0; z-index: 2147483647; height: 64px; box-sizing: border-box;
     background: var(--bar); border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 22px; padding: 0 22px; }
   .brand { display: flex; align-items: center; gap: 10px; }
-  .brand b { font: italic 600 29px/1 var(--serif); color: var(--accent-text); letter-spacing: -.005em; }
+  .brand b { font: 600 23px/1 var(--sans); color: var(--accent-text); letter-spacing: -.025em; }
   .brand span { font: 600 10px/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); padding-top: 4px; }
   .seg { display: flex; background: var(--soft); border-radius: 999px; padding: 4px; }
   .seg label { position: relative; padding: 9px 15px; border-radius: 999px; color: var(--muted); font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap; }

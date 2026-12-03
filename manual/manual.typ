@@ -39,8 +39,8 @@
   #place(bottom + center, dy: -m.bottom / 2 + 4pt, value[34])
   #place(left + horizon, dx: m.side / 2 - 22pt, dy: 42mm, rotate(-90deg, value[26]))
   #place(right + horizon, dx: -m.side / 2 + 22pt, dy: 42mm, rotate(90deg, value[26]))
-  #place(top + left, dx: m.side + 11mm, dy: m.top + 13mm, text(fill: white, size: 84pt, style: "italic")[Varimargo])
-  #place(top + left, dx: m.side + 13mm, dy: m.top + 58mm, text(fill: white, size: 25pt)[#t.title])
+  #place(top + left, dx: m.side + 12mm, dy: m.top + 15mm, text(font: sans, fill: white, size: 66pt, weight: "semibold", tracking: -0.03em)[Varimargo])
+  #place(top + left, dx: m.side + 13mm, dy: m.top + 46mm, text(fill: white, size: 25pt)[#t.title])
   #place(bottom + left, dx: m.side + 13mm, dy: -m.bottom - 12mm,
     text(font: sans, fill: white, size: 8.4pt, weight: "semibold", tracking: 0.18em, upper(t.tagline)))
 ]

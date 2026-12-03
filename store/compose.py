@@ -139,7 +139,7 @@ def tile(name, lang):
     t = TEXT[lang]
     css = f"""
     body {{ background: linear-gradient(135deg, {M}, {MD}); }} .o {{ position: absolute; border: 1.5px solid rgba(255,255,255,.28); border-radius: 3px; width: 120px; height: 170px; }}
-    .w {{ position: absolute; left: 36px; top: 92px; font: italic 600 72px/1 G; color: #fff; }}
+    .w {{ position: absolute; left: 36px; top: 98px; font: 600 60px/1 P; letter-spacing: -.03em; color: #fff; }}
     .caps {{ position: absolute; left: 40px; top: 180px; color: #fff; opacity: .85; font: 600 13px/1 P; letter-spacing: .18em; text-transform: uppercase; }}"""
     body = (f'<div class="o" style="left:280px;top:40px;transform:rotate(8deg)"></div><div class="o" style="left:330px;top:70px;transform:rotate(-6deg)"></div>'
             f'<div class="w">Varimargo</div><div class="caps">{t["tag"]}</div>')

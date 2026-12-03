@@ -57,7 +57,7 @@ Es sind klassische Skripte, keine ES-Module: Module müssten für Webseiten abru
 
 ## Typografie
 
-EB Garamond für Marke, Seitenzahlen und die Werte im Prüfbogen, IBM Plex Sans für Bedienung und Beschriftungen: Buchgestaltung und Messwerkzeug, also das, was Varimargo tut. Gewählt am 02.12.2026 aus zehn Paarungen mit gleichem Aufbau.
+EB Garamond für Seitenzahlen, Überschriften und die Werte im Prüfbogen, IBM Plex Sans für Schriftzug, Bedienung und Beschriftungen: Buchgestaltung und Messwerkzeug, also das, was Varimargo tut. Gewählt am 02.12.2026 aus zehn Paarungen mit gleichem Aufbau.
 
 - Beide Schriften liegen als woff2 in `fonts/` (Latin und Latin-Ext, zusammen etwa 370 KB), mit ihren Lizenzen (SIL Open Font License, `fonts/OFL-*.txt`).
 - Varimargo lädt sie mit der FontFace-Schnittstelle und meldet sie unter eigenen Namen an („Varimargo Garamond“, „Varimargo Plex“). So kann weder die Content-Security-Policy einer Seite sie blockieren noch eine Schrift der Seite sie überdecken. Die Bytes holt der Editor beim Service Worker; die Dateien sind nicht `web_accessible`, eine Seite kann also nicht an ihnen erkennen, dass Varimargo installiert ist. Fehlen sie, greifen Georgia und die Systemschrift.
