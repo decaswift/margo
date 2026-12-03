@@ -75,10 +75,21 @@ async function offeredAccess(tabId) {
   return { origins: (await chrome.storage.session.get(key))[key] ?? [] };
 }
 
+// Everything Margo keeps: settings per page, the consent, access to servers.
+async function forgetEverything() {
+  await chrome.storage.local.clear();
+  await chrome.storage.session.clear();
+  const required = chrome.runtime.getManifest().host_permissions ?? []; // none in the store package
+  const origins = (await chrome.permissions.getAll()).origins.filter((o) => !required.includes(o));
+  if (origins.length) await chrome.permissions.remove({ origins });
+  return {};
+}
+
 // Messages of the editor (content script) and the permission frame.
 const HANDLERS = {
   "font": async (msg) => ({ data: await fontData(msg.file) }),
   "fetch-css": (msg) => fetchStylesheet(msg.url),
+  "forget-everything": () => forgetEverything(),
   "offer-access": (msg, tabId) => offerAccess(tabId, msg.urls),
   "offered-access": (msg, tabId) => offeredAccess(tabId),
   // The frame cannot reach the editor without the page listening in.

@@ -240,6 +240,22 @@ def test_consent(ctx, page):
     check(worker(ctx).evaluate("chrome.storage.local.get('consent')") == {"consent": True}, "consent: agreed once, remembered")
 
 
+def test_forget(ctx, page):
+    """Delete everything: two real clicks, then no stored data and default margins."""
+    stored = lambda: sorted(worker(ctx).evaluate("chrome.storage.local.get(null).then(Object.keys)"))
+    check(len(stored()) == 2, f"forget: settings and consent stored before: {stored()}")
+    forget = page.locator("#forget")
+    page.evaluate("() => { const b = document.querySelector('[data-margo-ui=toolbar]').shadowRoot.getElementById('forget'); b.click(); b.click(); }")
+    forget.click()
+    check(len(stored()) == 2 and forget.text_content() == "Really delete everything?", "forget: the first click only asks, scripts do not count")
+    forget.click()
+    page.wait_for_function("() => document.querySelector('[data-margo-ui=toolbar]').shadowRoot.getElementById('forget').textContent === 'Everything deleted'")
+    page.wait_for_function("() => !document.querySelector('.pm-custom')", timeout=30000)
+    wait_rendered(page)
+    check(stored() == [], f"forget: nothing stored any more: {stored()}")
+    check(near(margins(page, 2), top=15, left=15), "forget: page 2 is back on the default margins")
+
+
 def test_incognito(ctx):
     """In an incognito window Margo works but stores nothing. Playwright does not
     see that window, so a page of the extension drives it."""
@@ -302,6 +318,7 @@ def test_english(p):
         check(re.search(r"__MSG_|\b(statusPages|titlePage|sideTop)\b", ui_text) is None, "en: no raw message keys")
         page.screenshot(path=f"{OUT}/editor-en.png")
         check(not errors, f"en: no page errors: {errors}")
+        test_forget(ctx, page)
         test_incognito(ctx)
         ctx.close()
 
