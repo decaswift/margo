@@ -102,4 +102,4 @@ Knöpfe, die auf der Webseite immer sichtbar bleiben, etwa für Cookies oder Cha
 
 Alles geschieht in deinem Browser. Varimargo speichert nur deine Ränder, zusammen mit der Adresse der Seite. In Inkognito-Fenstern speichert es nichts und bietet auch keinen Zugriff auf andere Server an.
 
-**Alles löschen, was Varimargo gespeichert hat** unten im Prüfbogen entfernt sämtliche Einstellungen. Ein zweiter Klick bestätigt. Einzelheiten stehen in der [Datenschutzerklärung](https://varimargo.com/datenschutz.html).
+**Alles löschen, was Varimargo gespeichert hat** unten im Prüfbogen entfernt sämtliche Einstellungen. Ein zweiter Klick bestätigt. Einzelheiten stehen in der [Datenschutzerklärung](https://varimargo.com/privacy.de.html).

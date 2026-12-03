@@ -32,8 +32,8 @@ docker run --rm -v "$out:/out" -v "$repo:/repo:ro" varimargo-manual bash -c '
   set -e
   mkdir /fonts
   python3 /repo/manual/fonts.py /repo/fonts/ibmplexsans-normal-latin.woff2 /fonts
-  python3 /repo/manual/pdf.py /repo/manual de "$0" /out/varimargo-handbuch.pdf
+  python3 /repo/manual/pdf.py /repo/manual de "$0" /out/varimargo-manual.de.pdf
   python3 /repo/manual/pdf.py /repo/manual en "$0" /out/varimargo-manual.pdf
 ' "$version"
 cp "$out"/varimargo-*.pdf "$repo/docs/"
-echo "manual $version in docs/varimargo-handbuch.pdf and docs/varimargo-manual.pdf"
+echo "manual $version in docs/varimargo-manual.de.pdf and docs/varimargo-manual.pdf"

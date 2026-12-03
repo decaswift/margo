@@ -1,7 +1,7 @@
 """Store images as HTML pages, rendered by render.py. Usage: compose.py <raw dir> <html dir>.
 
 Five screenshots (1280x800) and the small promo tile (440x280) per language,
-chosen on 03.12.2026 (ENTWICKLUNG.md, "Store-Bilder"):
+chosen on 2026-12-03 (DEVELOPMENT.md, "Store images"):
   1 fan:  three print pages with their margins
   2 lens: the tip while dragging
   3 duotone with a colour lens: the proof sheet
@@ -121,7 +121,7 @@ def duo_lens(name, lang, state, key, msg, lx, ly, z=2.0, d=360):
 
 
 def fan(name, lang, msg, tags):
-    """Style 'Fächer': three real print pages fanned out on magenta, labelled."""
+    """Style "fan": three real print pages fanned out on magenta, labelled."""
     t = TEXT[lang]
     pos = [(470, 120, -7), (680, 80, -1), (890, 130, 6)]
     pages = "".join(f'<div class="p" style="left:{x}px;top:{y}px;transform:rotate({r}deg);z-index:{2 if n == 2 else 1}"><img src="{raw(f"{lang}_p{n}.png")}"></div>'
