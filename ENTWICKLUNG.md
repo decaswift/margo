@@ -1,6 +1,6 @@
 # Margo entwickeln
 
-Aufbau, Werkzeuge und Gründe für Entscheidungen. Für die Bedienung siehe [README.md](README.md), Regeln für KI-Agenten stehen in [AGENTS.md](AGENTS.md).
+Aufbau, Werkzeuge und Gründe für Entscheidungen. Die Bedienung erklärt das [Handbuch](manual/de/README.md), Regeln für KI-Agenten stehen in [AGENTS.md](AGENTS.md).
 
 ## Wie es funktioniert
 
@@ -43,6 +43,17 @@ Es sind klassische Skripte, keine ES-Module: Module müssten für Webseiten abru
 - **Zwei Fehler in Paged.js 0.4.3** umgeht `paged-patches.js`, ohne `vendor/paged.min.js` zu ändern (die Klassen tragen dort andere Namen, der Editor erkennt sie am Inhalt ihrer Methoden):
   - Selektoren wie `tr:nth-of-type(2n+1)` löschte Paged.js doppelt und brach ab.
   - Verschachteltes `@media` in CSS-Nesting ließ Paged.js abstürzen.
+
+## Grenzen
+
+- **Keine Live-Ansicht des Umbruchs während des Ziehens:** Während man zieht, bewegt sich nur der Satzspiegel. Der Text bricht erst beim Loslassen um. Das dauert je nach Länge der Seite etwa eine bis einige Sekunden (Wikipedia-Artikel mit 24 Seiten: 2,4 s).
+- **Nur echte Webseiten:** Chromes PDF-Betrachter, `chrome://`-Seiten und der Chrome Web Store lassen keine Erweiterung zu. Für fertige PDF-Dateien taugt das Werkzeug nicht.
+- **Andere Darstellung als in Chromes eigenem Druck:** Paged.js setzt die Seite selbst, das Ergebnis kann vom Druck ohne Erweiterung abweichen. Typische Ursachen:
+  - Selektoren wie `body > main`, weil der Inhalt in den Seiten-Containern von Paged.js steckt
+  - `position: fixed`; Paged.js wiederholt solche Elemente auf jeder Seite, wie Chrome beim Drucken
+  - Inhalte, die erst beim Scrollen nachladen. Vorher einmal ganz nach unten scrollen.
+- **Kein Shadow DOM:** Was eine Seite in Web Components (Shadow DOM) zeichnet, fehlt im Schnappschuss.
+- **Stylesheets hinter einer Anmeldung:** Fremde Stylesheets lädt Margo ohne Cookies; liegen sie hinter einer Anmeldung, fehlen sie.
 
 ## Typografie
 
@@ -94,7 +105,7 @@ tools/package.py                       # dist/margo-<version>.zip aus der Versio
 tools/package.py --set-version 0.2.0   # Version vorher in manifest.json setzen
 ```
 
-Ins Paket kommt nur, was die Liste in `tools/package.py` erlaubt (Manifest, `LICENSE`, `_locales/`, `src/`, `vendor/paged.min.js` mit Lizenz, Schriften mit Lizenzen, Icons); jede Datei, die Manifest oder Service Worker nennen, muss darin sein. Stand 0.1.0: 22 Dateien, 502 KB. Die Datei lädt man im Developer Dashboard des Stores hoch; jede neue Fassung braucht eine höhere Version.
+Ins Paket kommt nur, was die Liste in `tools/package.py` erlaubt (Manifest, `LICENSE`, `_locales/`, `src/`, `vendor/paged.min.js` mit Lizenz, Schriften mit Lizenzen, Icons); jede Datei, die Manifest oder Service Worker nennen, muss darin sein. Stand 0.1.0: 33 Dateien, rund 515 KB. Die Datei lädt man im Developer Dashboard des Stores hoch; jede neue Fassung braucht eine höhere Version.
 
 Beschreibungen in beiden Sprachen, Begründungen der Berechtigungen und die übrigen Angaben für das Dashboard stehen in [store/listing.md](store/listing.md).
 
@@ -117,3 +128,17 @@ Die Bilder sind keine Montagen aus Entwürfen: `store/build.sh` (Docker, auf dem
 `docs/datenschutz.html` und `docs/privacy.html` sind die Datenschutzerklärung auf Deutsch und Englisch, `docs/index.html` verweist auf beide. Sie sollen über GitHub Pages unter `https://decaswift.github.io/margo/datenschutz.html` und `…/privacy.html` erscheinen (in den Einstellungen des Repos: Pages, „Deploy from a branch“, `main`, Ordner `/docs`); die englische Adresse kommt ins Developer Dashboard des Stores. Die Seiten laden nichts von fremden Servern: Schriften und Icon liegen in `docs/`.
 
 Ändert sich, was Margo liest, speichert, lädt oder an Berechtigungen braucht, ändern sich beide Seiten im selben Branch, samt Datum unter der Überschrift.
+
+## Handbuch
+
+`manual/de/README.md` und `manual/en/README.md` sind das Handbuch. GitHub zeigt sie beim Öffnen des Ordners direkt an, und aus denselben Dateien entstehen die PDFs `docs/margo-handbuch.pdf` und `docs/margo-manual.pdf`.
+
+```bash
+manual/build.sh          # Bilder aus der verpackten Erweiterung und beide PDFs (Docker)
+manual/build.sh --text   # nur die PDFs, wenn sich nur der Text geändert hat
+```
+
+- **Ablauf:** `capture.py` nimmt die Bilder im echten Editor auf, Pandoc liest das Markdown (`filter.lua`), Typst setzt es (`manual.typ`). Ein Ersatz für eine fehlende Schrift bricht den Bau ab.
+- **Hinweise** stehen im Markdown als `> [!NOTE]`, `> [!TIP]` oder `> [!IMPORTANT]`. GitHub zeigt sie als Kasten, das PDF als Randnotiz. Kurz halten: Der Rand fasst etwa sechs Zeilen.
+- **Namen von Bedienelementen** sind fett (im PDF in der Schrift der Oberfläche), Tasten in `<kbd>`.
+- **Satz:** A4, EB Garamond mit Mediävalziffern, breiter Außenrand mit Seitenzahl und Randnotizen wie in Margo selbst. Das Titelblatt zeigt seine eigenen Ränder in Millimetern. Nach größeren Textänderungen die Seiten ansehen: Die Bildgrößen sind so gewählt, dass Kapitel gut umbrechen.
