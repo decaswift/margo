@@ -40,7 +40,7 @@
   #place(left + horizon, dx: m.side / 2 - 22pt, dy: 42mm, rotate(-90deg, value[26]))
   #place(right + horizon, dx: -m.side / 2 + 22pt, dy: 42mm, rotate(90deg, value[26]))
   #place(top + left, dx: m.side + 12mm, dy: m.top + 15mm, text(font: sans, fill: white, size: 66pt, weight: "semibold", tracking: -0.03em)[Varimargo])
-  #place(top + left, dx: m.side + 13mm, dy: m.top + 46mm, text(fill: white, size: 25pt)[#t.title])
+  #place(top + left, dx: m.side + 13mm, dy: m.top + 46mm, text(font: sans, fill: white, size: 22pt)[#t.title])
   #place(bottom + left, dx: m.side + 13mm, dy: -m.bottom - 12mm,
     text(font: sans, fill: white, size: 8.4pt, weight: "semibold", tracking: 0.18em, upper(t.tagline)))
 ]
@@ -62,10 +62,10 @@
 #set heading(numbering: "1")
 #show heading.where(level: 1): it => block(above: 2.5em, below: 0.9em, sticky: true, breakable: false)[
   #set par(justify: false)
-  #text(size: 25pt, weight: "regular", hyphenate: false)[#it.body]
+  #text(font: sans, size: 19pt, weight: "semibold", tracking: -0.02em, hyphenate: false)[#it.body]
 ]
 #show heading.where(level: 2): it => block(above: 1.7em, below: 0.7em, sticky: true,
-  text(size: 15pt, style: "italic", weight: "regular", fill: accent, it.body))
+  text(font: sans, size: 10.8pt, weight: "semibold", fill: accent, it.body))
 
 // Names of controls look like the controls.
 #show strong: it => text(font: sans, size: 0.83em, weight: "semibold", number-type: "lining", it.body)
@@ -109,7 +109,7 @@
 #[
   #set par(justify: false)
   #v(6mm)
-  #text(size: 25pt)[#t.contents]
+  #text(font: sans, size: 19pt, weight: "semibold", tracking: -0.02em)[#t.contents]
   #v(5mm)
   #context for h in query(heading.where(level: 1)) {
     let n = counter(page).at(h.location()).first()

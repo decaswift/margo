@@ -1,8 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 24 24">
-  <!-- Varimargo: sheet in process magenta (#e4007c, CMYK 0/100/0/0), white dog-ear
-       outlined in a darker shade (#8d004d) so it stays visible on light toolbars,
-       white lowercase v. Source of icon-*.png (render.sh). -->
-  <path fill="#e4007c" d="M6.3 2.5h8.2l5 5v12.2a1.8 1.8 0 0 1-1.8 1.8H6.3a1.8 1.8 0 0 1-1.8-1.8V4.3a1.8 1.8 0 0 1 1.8-1.8z"/>
-  <path fill="#ffffff" stroke="#8d004d" stroke-width="0.9" stroke-linejoin="round" d="M14.5 2.5v3.2a1.8 1.8 0 0 0 1.8 1.8h3.2z"/>
-  <path fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" d="M8.2 10.9L12 17.2L15.8 10.9"/>
+  <!-- Varimargo: a sheet in process magenta (#e4007c, CMYK 0/100/0/0) with a
+       folded V. The dog-ear is a medium pink: the one tone that stands out
+       from light toolbars, dark toolbars and the sheet. Source of icon-*.png. -->
+  <path fill="#e4007c" d="M5.6 2.5h8.9l5 5v12.9a1.1 1.1 0 0 1-1.1 1.1H5.6a1.1 1.1 0 0 1-1.1-1.1V3.6a1.1 1.1 0 0 1 1.1-1.1z"/>
+  <path fill="#a30059" d="M14.5 7.5h5v2.6z"/>
+  <path fill="#ff8ac4" d="M14.5 2.5v5h5z"/>
+  <path fill="#ffffff" d="M6.4 5.9H9.7L13.3 18H10.6z"/>
+  <path fill="#ff9acd" d="M14.6 10H17.7L13.3 18L12 13.8z"/>
 </svg>

@@ -57,7 +57,7 @@ Es sind klassische Skripte, keine ES-Module: Module müssten für Webseiten abru
 
 ## Typografie
 
-EB Garamond für Seitenzahlen, Überschriften und die Werte im Prüfbogen, IBM Plex Sans für Schriftzug, Bedienung und Beschriftungen: Buchgestaltung und Messwerkzeug, also das, was Varimargo tut. Gewählt am 02.12.2026 aus zehn Paarungen mit gleichem Aufbau.
+**IBM Plex Sans**, wo Varimargo selbst spricht: Schriftzug, Bedienung, Überschriften, Dialoge, Schlagzeilen im Store. **EB Garamond**, wo es um die gedruckte Seite geht: Seitenzahlen, Werte in Millimetern, Lesetext und Randnotizen im Handbuch. So steht das sachliche Werkzeug neben der Buchgestaltung. Die Paarung stammt vom 02.12.2026, die Aufteilung vom 03.12.2026, als das gefaltete Icon kam.
 
 - Beide Schriften liegen als woff2 in `fonts/` (Latin und Latin-Ext, zusammen etwa 370 KB), mit ihren Lizenzen (SIL Open Font License, `fonts/OFL-*.txt`).
 - Varimargo lädt sie mit der FontFace-Schnittstelle und meldet sie unter eigenen Namen an („Varimargo Garamond“, „Varimargo Plex“). So kann weder die Content-Security-Policy einer Seite sie blockieren noch eine Schrift der Seite sie überdecken. Die Bytes holt der Editor beim Service Worker; die Dateien sind nicht `web_accessible`, eine Seite kann also nicht an ihnen erkennen, dass Varimargo installiert ist. Fehlen sie, greifen Georgia und die Systemschrift.
@@ -69,9 +69,9 @@ Varimargo (*vari* + lateinisch *margo*, der Rand) hieß bis 03.12.2026 Margo. De
 
 ## Icon
 
-Ein Blatt in Prozess-Magenta (`#e4007c`, CMYK 0/100/0/0) mit weißem v und weißem Eselsohr, das eine dunklere Kontur (`#8d004d`) hat. Ohne Kontur verschwand die Ecke in Chromes heller Leiste. Chrome zeigt ein Icon für hell und dunkel; dieses trägt in beiden und auf den 16 meistgenutzten Themes des Stores (geprüft am 02.12.2026).
+Ein Blatt in Prozess-Magenta (`#e4007c`, CMYK 0/100/0/0) mit einem gefalteten V aus zwei Flächen und einem rosa Eselsohr mit Schatten. Chrome zeigt dasselbe Icon in hellen und dunklen Leisten. Das mittlere Rosa (`#ff8ac4`) ist der eine Ton, der sich von Weiß, vom Dunkel der Leiste und vom Magenta des Blatts abhebt; ein dunkles Eselsohr verschwand in dunklen Leisten (Kontrast 1,2), ein weißes in hellen. Gewählt am 03.12.2026 aus 15 Formen und 12 Eselsohren.
 
-- Quelle: `icons/varimargo.svg`, für 16 px eine eigene Fassung mit größerer Ecke und kräftigeren Strichen (`icons/varimargo-16.svg`), sonst wird die Ecke dort zu einem Fleck.
+- Quelle: `icons/varimargo.svg`, für 16 px eine eigene Fassung mit größerer Ecke und ohne Schatten (`icons/varimargo-16.svg`), der dort nur verschwimmt.
 - PNG in 16, 32, 48 und 128 px erzeugt `icons/render.sh` (Docker, Playwright-Image); auf dem gang-hub `DOCKER_CONTEXT=rootless icons/render.sh`.
 - Gewählt aus mehreren Runden: Bei der Suche nach ähnlichen Icons unter rund 300.000 Erweiterungen des Stores war ein helles M (der Anfangsbuchstabe des früheren Namens Margo) auf einer Farbfläche in Blau, Violett und Schwarz häufig, in Magenta selten und nur bei Erweiterungen mit wenigen Nutzern.
 

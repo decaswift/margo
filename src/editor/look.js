@@ -79,10 +79,12 @@
 @media print { [${UI_ATTR}], .pm-overlay, .pm-pagelabel, .pm-rendering { display: none !important; } }
 `;
 
-  const LOGO = `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-    <path fill="#e4007c" d="M6.3 2.5h8.2l5 5v12.2a1.8 1.8 0 0 1-1.8 1.8H6.3a1.8 1.8 0 0 1-1.8-1.8V4.3a1.8 1.8 0 0 1 1.8-1.8z"/>
-    <path fill="#fff" stroke="#8d004d" stroke-width=".9" stroke-linejoin="round" d="M14.5 2.5v3.2a1.8 1.8 0 0 0 1.8 1.8h3.2z"/>
-    <path fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" d="M8.2 10.9L12 17.2L15.8 10.9"/></svg>`;
+  const LOGO = `<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+    <path fill="#e4007c" d="M5.6 2.5h8.9l5 5v12.9a1.1 1.1 0 0 1-1.1 1.1H5.6a1.1 1.1 0 0 1-1.1-1.1V3.6a1.1 1.1 0 0 1 1.1-1.1z"/>
+    <path fill="#a30059" d="M14.5 7.5h5v2.6z"/>
+    <path fill="#ff8ac4" d="M14.5 2.5v5h5z"/>
+    <path fill="#fff" d="M6.4 5.9H9.7L13.3 18H10.6z"/>
+    <path fill="#ff9acd" d="M14.6 10H17.7L13.3 18L12 13.8z"/></svg>`;
 
   // A box model: four margin fields around a miniature page, two chain
   // buttons in the middle couple opposite margins.
@@ -235,7 +237,7 @@
   dialog { width: min(440px, calc(100vw - 32px)); box-sizing: border-box; border: 0; border-radius: 18px; padding: 26px 28px 22px;
     background: #fff; color: #1d1b20; font: 15px/1.5 ${SANS}; box-shadow: 0 30px 80px -20px rgba(0,0,0,.5); }
   dialog::backdrop { background: rgba(29,27,32,.45); }
-  h2 { margin: 0 0 10px; font: 600 30px/1.1 ${SERIF}; }
+  h2 { margin: 0 0 10px; font: 600 22px/1.2 ${SANS}; letter-spacing: -.02em; }
   p { margin: 0 0 14px; }
   a { color: #c4006a; }
   div { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
