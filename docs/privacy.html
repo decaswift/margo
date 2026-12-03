@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Privacy · Margo</title>
+<meta name="description" content="Privacy policy of the Chrome extension Margo: no data collection, everything stays in the browser.">
+<link rel="stylesheet" href="style.css">
+<link rel="alternate" hreflang="de" href="datenschutz.html">
+<link rel="icon" href="icon.png">
+</head>
+<body>
+<div class="wrap">
+<header>
+  <img src="icon.png" alt="" width="36" height="36">
+  <a class="name" href="https://github.com/decaswift/margo">Margo</a>
+  <nav><a href="datenschutz.html" hreflang="de" lang="de">Deutsch</a></nav>
+</header>
+
+<main>
+<h1>Privacy policy</h1>
+<p class="meta">For the Chrome extension Margo · as of 3 December 2026 · applies from version 0.1.0</p>
+
+<div class="summary">
+  <p><strong>In short:</strong> Margo collects no data. The extension works only in your browser, sends nothing to us or anyone else, and has no accounts, analytics or ads.</p>
+  <p>The only thing it stores is your margin settings, in your browser.</p>
+</div>
+
+<h2><span class="no">1</span>Who is responsible</h2>
+<p><span class="todo">[Name or company, postal address, email address]</span></p>
+<p>You can also ask questions about the extension in public on the <a href="https://github.com/decaswift/margo/issues">issue tracker on GitHub</a>. Please do not post anything personal there.</p>
+
+<h2><span class="no">2</span>What Margo does with a web page</h2>
+<p>Margo becomes active only when you click the extension's icon, and then only in that one tab. It reads the page's content and styling (stylesheets), paginates both into print pages and shows them to you as a preview. All of this happens in your browser. Margo does not send the page's content anywhere.</p>
+<p>“Close” reloads the page, which is then back as it was.</p>
+
+<h2><span class="no">3</span>What Margo stores</h2>
+<p>So that your margins are still there next time, Margo keeps one entry in the extension's local storage (<code>chrome.storage.local</code>) for each page you have edited with it:</p>
+<dl>
+  <dt>Key</dt><dd>the page's address without its fragment, that is origin, path and query (such as <code>https://example.com/recipe?id=3</code>)</dd>
+  <dt>Content</dt><dd>paper size, portrait or landscape, the mode (“Each page separately” or “All pages alike”), the default margins, the margins of individual page numbers, the coupling of opposite margins, and whether fixed elements are printed</dd>
+</dl>
+<p>These entries stay on your device. Chrome does not sync them to other devices, and only Margo itself can read them. They remain until you remove the extension; Chrome then deletes them completely. “Clear the own margins of all pages” in the proof sheet resets the margins of the page currently open.</p>
+
+<h2><span class="no">4</span>Which connections Margo makes</h2>
+<p>Margo connects to no server of ours and to no third-party service. The fonts and the pagination library (Paged.js) are part of the extension and are not downloaded.</p>
+<p>The one exception is the web page's own stylesheets when they are hosted on a different server than the page, for example a CDN. So that the preview looks like the page, Margo loads these files again from exactly the server the page loads them from anyway:</p>
+<ul>
+  <li>without cookies or credentials;</li>
+  <li>without asking only if the server explicitly allows reading them (CORS);</li>
+  <li>otherwise only after you have given Margo access to that server with “Allow access”.</li>
+</ul>
+<p>As with any request, the server sees your IP address and your browser's user agent. Margo has no influence on this; it is the same request the web page itself makes.</p>
+
+<h2><span class="no">5</span>Permissions</h2>
+<dl>
+  <dt>activeTab</dt><dd>access to the tab in which you click the icon, only while it is open.</dd>
+  <dt>scripting</dt><dd>to load the editor into that tab.</dd>
+  <dt>storage</dt><dd>for the margin settings described in section 3.</dd>
+  <dt>Access to servers</dt><dd>optional, only on your click and per server, for the stylesheets described in section 4. You can withdraw it at any time under <code>chrome://extensions</code> in Margo's “Details”, “Site access”.</dd>
+</dl>
+
+<h2><span class="no">6</span>Printing and PDF</h2>
+<p>Printing uses Chrome's own print dialog. Whether you print on paper or save a PDF, and where, you decide there. Margo learns nothing about it.</p>
+
+<h2><span class="no">7</span>Chrome Web Store</h2>
+<p>When you install or update Margo from the Chrome Web Store, Google processes data under its own <a href="https://policies.google.com/privacy?hl=en">privacy policy</a>. We receive only aggregated figures from Google, such as how often Margo is installed, which identify no one.</p>
+
+<h2><span class="no">8</span>Sharing</h2>
+<p>Margo shares no data, sells none and uses none for advertising, profiling or creditworthiness. The use of data complies with the Chrome Web Store <a href="https://developer.chrome.com/docs/webstore/program-policies/policies">User Data Policy</a>, including the Limited Use requirements.</p>
+
+<h2><span class="no">9</span>Your rights</h2>
+<p>Since we receive no data about you, there is nothing we could disclose, correct or delete. You manage the settings described in section 3 yourself in your browser. You can still contact us (section 1) or a data protection supervisory authority at any time.</p>
+
+<h2><span class="no">10</span>Changes</h2>
+<p>If the extension changes in a way that affects this policy, we update it. Every version, with its date, is in the <a href="https://github.com/decaswift/margo/commits/main/docs/privacy.html">history on GitHub</a>.</p>
+</main>
+
+<footer>Margo's source code is public on GitHub: <a href="https://github.com/decaswift/margo">github.com/decaswift/margo</a>. Everything described here can be checked there.</footer>
+</div>
+</body>
+</html>

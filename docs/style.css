@@ -1,0 +1,46 @@
+/* Margo's pages on GitHub Pages: the extension's own fonts and colours, no
+   third-party requests (a privacy policy that loads Google Fonts would
+   contradict itself). Light and dark follow the system. */
+@font-face { font-family: "Margo Garamond"; src: url(fonts/ebgaramond-normal-latin.woff2) format("woff2"); font-weight: 400 800; font-display: swap; }
+@font-face { font-family: "Margo Garamond"; src: url(fonts/ebgaramond-italic-latin.woff2) format("woff2"); font-style: italic; font-weight: 400 800; font-display: swap; }
+@font-face { font-family: "Margo Plex"; src: url(fonts/ibmplexsans-normal-latin.woff2) format("woff2"); font-weight: 400 600; font-display: swap; }
+@font-face { font-family: "Margo Plex"; src: url(fonts/ibmplexsans-normal-latin-ext.woff2) format("woff2"); font-weight: 400 600; font-display: swap; unicode-range: U+0100-024F; }
+
+:root {
+  --bg: #fbfafc; --ink: #1d1b20; --muted: #6f6a77; --line: #dcd8e1; --soft: #f1eff3;
+  --accent: #e4007c; --accent-text: #c4006a; --todo: #fff3b0; --todo-ink: #5c4a00;
+  --serif: "Margo Garamond", Georgia, serif; --sans: "Margo Plex", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #1b1a1e; --ink: #eeedf1; --muted: #a39fab; --line: #38353e; --soft: #26242a;
+    --accent-text: #ff4aa5; --todo: #4a3f0c; --todo-ink: #ffe68a; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 44rem; margin: 0 auto; padding: 32px max(20px, env(safe-area-inset-right)) 80px max(20px, env(safe-area-inset-left)); }
+header { display: flex; align-items: center; gap: 12px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+header img { width: 36px; height: 36px; }
+header .name { font: italic 600 30px/1 var(--serif); color: var(--accent-text); text-decoration: none; }
+header nav { margin-left: auto; font-size: 14px; }
+header nav a { color: var(--muted); }
+h1 { font: 500 clamp(36px, 7vw, 48px)/1.05 var(--serif); margin: 40px 0 12px; text-wrap: balance; }
+.meta { color: var(--muted); font-size: 14px; margin: 0; }
+.summary { margin: 28px 0 8px; padding: 18px 20px; background: var(--soft); border-left: 3px solid var(--accent); border-radius: 0 10px 10px 0; }
+.summary p { margin: 0; }
+.summary p + p { margin-top: 8px; }
+h2 { font: 600 24px/1.2 var(--serif); margin: 40px 0 8px; text-wrap: balance; }
+h2 .no { font-style: italic; color: var(--accent-text); margin-right: 6px; font-variant-numeric: lining-nums; }
+p, li { max-width: 68ch; }
+ul { padding-left: 1.2em; }
+li + li { margin-top: 4px; }
+a { color: var(--accent-text); text-underline-offset: 2px; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+code { font-size: .9em; background: var(--soft); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 12px 0; }
+dt { font-weight: 600; }
+dd { margin: 0; min-width: 0; }
+@media (max-width: 520px) { dl { grid-template-columns: 1fr; } dd { margin-bottom: 8px; } }
+.todo { background: var(--todo); color: var(--todo-ink); padding: 1px 4px; border-radius: 3px; }
+footer { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }

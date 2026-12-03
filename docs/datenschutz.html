@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Datenschutz · Margo</title>
+<meta name="description" content="Datenschutzerklärung der Chrome-Erweiterung Margo: keine Datensammlung, alles bleibt im Browser.">
+<link rel="stylesheet" href="style.css">
+<link rel="alternate" hreflang="en" href="privacy.html">
+<link rel="icon" href="icon.png">
+</head>
+<body>
+<div class="wrap">
+<header>
+  <img src="icon.png" alt="" width="36" height="36">
+  <a class="name" href="https://github.com/decaswift/margo">Margo</a>
+  <nav><a href="privacy.html" hreflang="en" lang="en">English</a></nav>
+</header>
+
+<main>
+<h1>Datenschutzerklärung</h1>
+<p class="meta">Für die Chrome-Erweiterung Margo · Stand 03.12.2026 · gilt ab Version 0.1.0</p>
+
+<div class="summary">
+  <p><strong>Kurz gesagt:</strong> Margo sammelt keine Daten. Die Erweiterung arbeitet nur in deinem Browser, schickt nichts an uns oder an andere und kennt weder Konten noch Statistik oder Werbung.</p>
+  <p>Gespeichert werden nur deine Randeinstellungen, und zwar in deinem Browser.</p>
+</div>
+
+<h2><span class="no">1</span>Wer verantwortlich ist</h2>
+<p><span class="todo">[Name bzw. Firma, Anschrift, E-Mail-Adresse]</span></p>
+<p>Fragen zur Erweiterung kannst du auch öffentlich im <a href="https://github.com/decaswift/margo/issues">Issue-Tracker auf GitHub</a> stellen. Schreib dort bitte nichts Persönliches hinein.</p>
+
+<h2><span class="no">2</span>Was Margo mit einer Webseite macht</h2>
+<p>Margo wird erst aktiv, wenn du auf das Symbol der Erweiterung klickst, und dann nur in diesem einen Tab. Es liest den Inhalt der Seite und ihre Gestaltung (Stylesheets), umbricht beides in Druckseiten und zeigt sie dir als Vorschau. Das alles geschieht in deinem Browser. Margo überträgt den Inhalt der Seite nirgendwohin.</p>
+<p>Mit „Schließen“ lädt Margo die Seite neu; danach ist sie wieder, wie sie war.</p>
+
+<h2><span class="no">3</span>Was Margo speichert</h2>
+<p>Damit deine Ränder beim nächsten Mal wieder da sind, speichert Margo für jede Seite, die du damit bearbeitet hast, einen Eintrag im lokalen Speicher der Erweiterung (<code>chrome.storage.local</code>):</p>
+<dl>
+  <dt>Schlüssel</dt><dd>die Adresse der Seite ohne Sprungmarke, also Herkunft, Pfad und Abfrage (etwa <code>https://example.com/rezept?id=3</code>)</dd>
+  <dt>Inhalt</dt><dd>Papierformat, Hoch- oder Querformat, der Modus („Jede Seite einzeln“ oder „Alle Seiten gleich“), die Standardränder, die Ränder einzelner Seitennummern, die Kopplung gegenüberliegender Ränder und ob fixierte Elemente mitgedruckt werden</dd>
+</dl>
+<p>Diese Einträge bleiben auf deinem Gerät. Chrome gleicht sie nicht mit anderen Geräten ab, und nur Margo selbst kann sie lesen. Sie bleiben, bis du die Erweiterung entfernst; dann löscht Chrome sie vollständig. „Eigene Ränder aller Seiten löschen“ im Prüfbogen setzt die Ränder der gerade geöffneten Seite zurück.</p>
+
+<h2><span class="no">4</span>Welche Verbindungen Margo aufbaut</h2>
+<p>Margo verbindet sich mit keinem Server von uns und mit keinem Dienst Dritter. Schriften und die Bibliothek für den Seitenumbruch (Paged.js) sind in der Erweiterung enthalten und werden nicht nachgeladen.</p>
+<p>Die einzige Ausnahme sind Stylesheets der Webseite selbst, die auf einem anderen Server liegen als die Seite, etwa auf einem CDN. Damit die Vorschau wie die Seite aussieht, lädt Margo diese Dateien noch einmal von genau dem Server, von dem die Seite sie ohnehin lädt:</p>
+<ul>
+  <li>ohne Cookies und ohne Anmeldedaten;</li>
+  <li>ohne Rückfrage nur, wenn der Server das Lesen ausdrücklich erlaubt (CORS);</li>
+  <li>sonst erst, nachdem du Margo mit „Zugriff erlauben“ den Zugriff auf diesen Server gegeben hast.</li>
+</ul>
+<p>Der Server sieht dabei, wie bei jedem Abruf, deine IP-Adresse und die Kennung deines Browsers. Darauf hat Margo keinen Einfluss; es ist derselbe Abruf, den die Webseite selbst auslöst.</p>
+
+<h2><span class="no">5</span>Berechtigungen</h2>
+<dl>
+  <dt>activeTab</dt><dd>Zugriff auf den Tab, in dem du auf das Symbol klickst, und nur so lange, wie er geöffnet ist.</dd>
+  <dt>scripting</dt><dd>um den Editor in diesen Tab zu laden.</dd>
+  <dt>storage</dt><dd>für die Randeinstellungen aus Abschnitt 3.</dd>
+  <dt>Zugriff auf Server</dt><dd>optional und nur auf deinen Klick, je Server, für die Stylesheets aus Abschnitt 4. Du kannst ihn unter <code>chrome://extensions</code> bei Margo („Details“, „Websitezugriff“) jederzeit wieder entziehen.</dd>
+</dl>
+
+<h2><span class="no">6</span>Drucken und PDF</h2>
+<p>Gedruckt wird mit Chromes eigenem Druckdialog. Ob du auf Papier druckst oder ein PDF sicherst und wohin, entscheidest du dort. Margo erfährt davon nichts.</p>
+
+<h2><span class="no">7</span>Chrome Web Store</h2>
+<p>Wenn du Margo aus dem Chrome Web Store installierst oder aktualisierst, verarbeitet Google dabei Daten nach seiner eigenen <a href="https://policies.google.com/privacy?hl=de">Datenschutzerklärung</a>. Wir erhalten von Google nur zusammengefasste Zahlen, etwa wie oft Margo installiert ist, und können daraus niemanden erkennen.</p>
+
+<h2><span class="no">8</span>Weitergabe</h2>
+<p>Margo gibt keine Daten weiter, verkauft keine und nutzt keine für Werbung, Profile oder eine Bewertung der Kreditwürdigkeit. Die Nutzung von Daten entspricht der Richtlinie des Chrome Web Store zu Nutzerdaten (<a href="https://developer.chrome.com/docs/webstore/program-policies/policies?hl=de">User Data Policy</a>) einschließlich der Anforderungen an eine begrenzte Nutzung (Limited Use).</p>
+
+<h2><span class="no">9</span>Deine Rechte</h2>
+<p>Da wir keine Daten über dich erhalten, haben wir auch nichts, worüber wir Auskunft geben, was wir berichtigen oder löschen könnten. Die Einstellungen aus Abschnitt 3 verwaltest du selbst in deinem Browser. Unabhängig davon kannst du dich jederzeit an uns (Abschnitt 1) oder an eine Datenschutz-Aufsichtsbehörde wenden.</p>
+
+<h2><span class="no">10</span>Änderungen</h2>
+<p>Ändert sich etwas an der Erweiterung, das diese Erklärung betrifft, passen wir sie an. Jede Fassung liegt mit Datum im <a href="https://github.com/decaswift/margo/commits/main/docs/datenschutz.html">Verlauf auf GitHub</a>.</p>
+</main>
+
+<footer>Der Quelltext von Margo liegt öffentlich auf GitHub: <a href="https://github.com/decaswift/margo">github.com/decaswift/margo</a>. Dort lässt sich alles hier Beschriebene nachprüfen.</footer>
+</div>
+</body>
+</html>
