@@ -17,9 +17,9 @@ M, MD, INK = "#e4007c", "#8d004d", "#1d1b20"
 
 TEXT = {
     "de": {
-        "brand": "Margo",
+        "brand": "Varimargo",
         "tag": "Druckränder je Seite",
-        "pages": ("Jede Seite ihr eigener Rand.", "Margo setzt die Webseite in Druckseiten. Die Ränder jeder Seite ziehst du einzeln, der Text fließt mit."),
+        "pages": ("Jede Seite ihr eigener Rand.", "Varimargo setzt die Webseite in Druckseiten. Die Ränder jeder Seite ziehst du einzeln, der Text fließt mit."),
         "drag": ("Millimetergenau ziehen.", "Der Hinweis zeigt den Wert, beim Loslassen bricht der Text neu um."),
         "sheet": ("Werte tippen, Ränder koppeln.", "Der Prüfbogen zeigt die Ränder der gewählten Seite. Oben und unten oder links und rechts gehen auf Wunsch gemeinsam."),
         "fixed": ("Oder alle Seiten gleich.", "Ein Satz Ränder für das ganze Dokument. Die Einzelwerte ruhen, bis du zurückschaltest."),
@@ -27,9 +27,9 @@ TEXT = {
         "t_all": "15 mm rundum", "t_top": "oben 42 mm", "t_side": "seitlich 28 mm", "t_pdf": "PDF · A4 · eigene Ränder je Seite",
     },
     "en": {
-        "brand": "Margo",
+        "brand": "Varimargo",
         "tag": "Print margins per page",
-        "pages": ("Every page its own margins.", "Margo sets the web page as print pages. Drag the margins of each page separately, and the text flows along."),
+        "pages": ("Every page its own margins.", "Varimargo sets the web page as print pages. Drag the margins of each page separately, and the text flows along."),
         "drag": ("Drag to the millimetre.", "The tip shows the value; let go and the text reflows."),
         "sheet": ("Type values, couple margins.", "The proof sheet shows the margins of the selected page. Top and bottom, or left and right, can move together."),
         "fixed": ("Or all pages alike.", "One set of margins for the whole document. The values per page rest until you switch back."),
@@ -44,8 +44,8 @@ FONTS = """
 @font-face { font-family: P; src: url(file:///repo/fonts/ibmplexsans-normal-latin.woff2); font-weight: 400 600; }
 @font-face { font-family: P; src: url(file:///repo/fonts/ibmplexsans-normal-latin-ext.woff2); font-weight: 400 600; unicode-range: U+0100-024F; }
 """
-# The icon with the colours inverted (white sheet, magenta m), for magenta grounds.
-LOGO_W = f"""<svg viewBox="0 0 24 24" class="logo"><path fill="#fff" d="M6.3 2.5h8.2l5 5v12.2a1.8 1.8 0 0 1-1.8 1.8H6.3a1.8 1.8 0 0 1-1.8-1.8V4.3a1.8 1.8 0 0 1 1.8-1.8z"/><path fill="{M}" stroke="{MD}" stroke-width=".9" stroke-linejoin="round" d="M14.5 2.5v3.2a1.8 1.8 0 0 0 1.8 1.8h3.2z"/><path fill="none" stroke="{M}" stroke-width="2.1" stroke-linecap="round" d="M7.7 17.2V10.8M7.7 12.95a2.15 2.15 0 0 1 4.3 0V17.2M12 12.95a2.15 2.15 0 0 1 4.3 0V17.2"/></svg>"""
+# The icon with the colours inverted (white sheet, magenta v), for magenta grounds.
+LOGO_W = f"""<svg viewBox="0 0 24 24" class="logo"><path fill="#fff" d="M5.6 2.5h8.9l5 5v12.9a1.1 1.1 0 0 1-1.1 1.1H5.6a1.1 1.1 0 0 1-1.1-1.1V3.6a1.1 1.1 0 0 1 1.1-1.1z"/><path fill="#f3c4dc" d="M14.5 7.5h5v2.6z"/><path fill="#ffb3da" d="M14.5 2.5v5h5z"/><path fill="{M}" d="M6.4 5.9H9.7L13.3 18H10.6z"/><path fill="#ff8ac4" d="M14.6 10H17.7L13.3 18L12 13.8z"/></svg>"""
 
 BASE = f"""{FONTS}
 * {{ box-sizing: border-box; margin: 0; }}
@@ -54,7 +54,7 @@ body {{ position: relative; font: 18px/1.4 P, sans-serif; color: {INK}; backgrou
 img.cover {{ width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block; }}
 .brand {{ display: flex; align-items: center; gap: 10px; color: #fff; font: 600 13px/1 P; letter-spacing: .2em; text-transform: uppercase; }}
 .brand .logo {{ width: 26px; height: 26px; }}
-.cap h1 {{ margin-top: 22px; font: italic 500 54px/1.02 G; color: #fff; text-wrap: balance; }}
+.cap h1 {{ margin-top: 22px; font: 600 48px/1.08 P; letter-spacing: -.03em; color: #fff; text-wrap: balance; }}
 .cap p {{ margin-top: 18px; font-size: 19px; line-height: 1.45; color: #fff; opacity: .92; }}
 """
 
@@ -114,7 +114,7 @@ def duo_lens(name, lang, state, key, msg, lx, ly, z=2.0, d=360):
     css = f"""
     .bg {{ position: absolute; inset: 0; filter: grayscale(1) contrast(1.1); }} .tint {{ position: absolute; inset: 0; background: {M}; mix-blend-mode: multiply; }}
     .tint2 {{ position: absolute; inset: 0; background: linear-gradient(90deg, rgba(141,0,77,.94) 0 40%, rgba(141,0,77,.15) 72%); }}
-    .cap {{ position: absolute; left: 72px; top: 200px; width: 450px; }} .cap h1 {{ font-size: 62px; }}
+    .cap {{ position: absolute; left: 72px; top: 200px; width: 450px; }} .cap h1 {{ font-size: 54px; }}
     {lens_css(img, x + w / 2, y + h / 2, lx, ly, z, d, "5px solid #fff").replace("0 0 0 12px rgba(228,0,124,.22), ", "")}"""
     body = f'<div class="bg"><img class="cover" src="{img}"></div><div class="tint"></div><div class="tint2"></div><div class="lens"></div>{caption(t, msg)}'
     write(name, 1280, 800, css, body, lang)
@@ -128,7 +128,7 @@ def fan(name, lang, msg, tags):
                     for n, (x, y, r) in enumerate(pos, 1))
     labels = "".join(f'<div class="tag" style="left:{x}px;top:{y}px">{t[k]}</div>' for k, x, y in tags)
     css = f"""
-    body {{ background: {M}; }} .cap {{ position: absolute; left: 64px; top: 250px; width: 360px; }} .cap h1 {{ font-size: 56px; }}
+    body {{ background: {M}; }} .cap {{ position: absolute; left: 60px; top: 240px; width: 385px; }} .cap h1 {{ font-size: 48px; }}
     .p {{ position: absolute; width: 330px; box-shadow: 0 30px 60px -20px rgba(60,0,30,.7); }} .p img {{ width: 100%; display: block; }}
     .tag {{ position: absolute; z-index: 3; background: {INK}; color: #fff; font: 600 15px/1 P; padding: 8px 12px; border-radius: 6px; }}"""
     write(name, 1280, 800, css, caption(t, msg) + pages + labels, lang)
@@ -139,10 +139,10 @@ def tile(name, lang):
     t = TEXT[lang]
     css = f"""
     body {{ background: linear-gradient(135deg, {M}, {MD}); }} .o {{ position: absolute; border: 1.5px solid rgba(255,255,255,.28); border-radius: 3px; width: 120px; height: 170px; }}
-    .w {{ position: absolute; left: 36px; top: 84px; font: italic 600 88px/1 G; color: #fff; }}
-    .caps {{ position: absolute; left: 40px; top: 186px; color: #fff; opacity: .85; font: 600 13px/1 P; letter-spacing: .18em; text-transform: uppercase; }}"""
+    .w {{ position: absolute; left: 36px; top: 98px; font: 600 60px/1 P; letter-spacing: -.03em; color: #fff; }}
+    .caps {{ position: absolute; left: 40px; top: 180px; color: #fff; opacity: .85; font: 600 13px/1 P; letter-spacing: .18em; text-transform: uppercase; }}"""
     body = (f'<div class="o" style="left:280px;top:40px;transform:rotate(8deg)"></div><div class="o" style="left:330px;top:70px;transform:rotate(-6deg)"></div>'
-            f'<div class="w">Margo</div><div class="caps">{t["tag"]}</div>')
+            f'<div class="w">Varimargo</div><div class="caps">{t["tag"]}</div>')
     write(name, 440, 280, css, body, lang)
 
 

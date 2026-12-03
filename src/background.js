@@ -24,8 +24,8 @@ async function startEditor(tabId) {
   const [{ result: running }] = await chrome.scripting.executeScript({
     target: { tabId },
     func: () => { // read and set at once: a double click starts one editor
-      const before = Boolean(window.__margo);
-      window.__margo = true;
+      const before = Boolean(window.__varimargo);
+      window.__varimargo = true;
       return before;
     },
   });
@@ -33,12 +33,12 @@ async function startEditor(tabId) {
 }
 
 chrome.action.onClicked.addListener((tab) => {
-  startEditor(tab.id).catch((err) => console.error("margo:", err));
+  startEditor(tab.id).catch((err) => console.error("varimargo:", err));
 });
 
 // The editor's fonts, read here and handed over as base64: the content
 // script could fetch them only if they were web accessible, and then every
-// web page could fetch them too and so detect Margo.
+// web page could fetch them too and so detect Varimargo.
 const FONT_FILE = /^fonts\/[a-z0-9-]+\.woff2$/;
 async function fontData(file) {
   if (!FONT_FILE.test(file)) throw new Error("not a font: " + file);
@@ -81,7 +81,7 @@ async function fetchStylesheet(url, incognito = false) {
 
 // Which servers the user may be asked about, per tab. The list lives here and
 // not in the address of the permission frame: a page can read and copy that
-// address, and could otherwise have Margo ask for access to every website.
+// address, and could otherwise have Varimargo ask for access to every website.
 const accessKey = (tabId) => `access:${tabId}`;
 async function offerAccess(tab, urls) {
   // A permission stays after the window is closed: none from incognito windows.
@@ -94,7 +94,7 @@ async function offeredAccess(tabId) {
   return { origins: (await chrome.storage.session.get(key))[key] ?? [] };
 }
 
-// Everything Margo keeps: settings per page, the consent, access to servers.
+// Everything Varimargo keeps: settings per page, the consent, access to servers.
 async function forgetEverything() {
   await chrome.storage.local.clear();
   await chrome.storage.session.clear();

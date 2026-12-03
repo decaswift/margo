@@ -1,6 +1,6 @@
 "use strict";
 /**
- * How Margo looks ("Marginalie"): the styles of the page view and the markup
+ * How Varimargo looks ("Marginalie"): the styles of the page view and the markup
  * of toolbar, proof sheet and consent dialog. No behaviour in here.
  *
  * EDITOR_CSS applies to the document, because the pages live there. Toolbar
@@ -9,22 +9,22 @@
  * inside an attribute goes through `attr`.
  */
 (() => {
-  const { SIDES, LABELS, UI_ATTR, msg, attr } = margo.core;
-  const { SERIF, SANS } = margo.fonts;
+  const { SIDES, LABELS, UI_ATTR, msg, attr } = varimargo.core;
+  const { SERIF, SANS } = varimargo.fonts;
 
-  const ACCENT = "#e4007c"; // Margo's process magenta
+  const ACCENT = "#e4007c"; // Varimargo's process magenta
   const EDITOR_CSS = `
 :root {
-  --margo-canvas: #d9d7dd; --margo-ink: #1d1b20; --margo-muted: #6f6a77; --margo-folio: #8f8a97;
-  --margo-accent-text: #d4006f; --margo-sel-tint: rgba(228,0,124,.045);
+  --varimargo-canvas: #d9d7dd; --varimargo-ink: #1d1b20; --varimargo-muted: #6f6a77; --varimargo-folio: #8f8a97;
+  --varimargo-accent-text: #d4006f; --varimargo-sel-tint: rgba(228,0,124,.045);
 }
 @media (prefers-color-scheme: dark) {
-  :root { --margo-canvas: #1b1a1e; --margo-ink: #eeedf1; --margo-muted: #a39fab; --margo-folio: #77727f;
-    --margo-accent-text: #ff4aa5; --margo-sel-tint: rgba(228,0,124,.06); }
+  :root { --varimargo-canvas: #1b1a1e; --varimargo-ink: #eeedf1; --varimargo-muted: #a39fab; --varimargo-folio: #77727f;
+    --varimargo-accent-text: #ff4aa5; --varimargo-sel-tint: rgba(228,0,124,.06); }
 }
 @media screen {
   html, body {
-    margin: 0 !important; padding: 0 !important; background: var(--margo-canvas) !important;
+    margin: 0 !important; padding: 0 !important; background: var(--varimargo-canvas) !important;
     width: auto !important; min-width: 0 !important; max-width: none !important;
     height: auto !important; overflow: auto !important;
   }
@@ -37,7 +37,7 @@
 .pm-root .pagedjs_area { position: relative; }
 .pm-overlay { position: absolute; inset: 0; z-index: 2147483000; overflow: hidden; cursor: pointer; }
 .pm-overlay.pm-selected { cursor: default; box-shadow: inset 0 0 0 2px ${ACCENT}; }
-.pm-overlay.pm-selected::before { content: ""; position: absolute; inset: 0; background: var(--margo-sel-tint); pointer-events: none; }
+.pm-overlay.pm-selected::before { content: ""; position: absolute; inset: 0; background: var(--varimargo-sel-tint); pointer-events: none; }
 .pm-box { position: absolute; outline: 1px dashed rgba(29,27,32,.3); pointer-events: none; }
 .pm-custom .pm-box { outline: 1px dashed rgba(228,0,124,.8); }
 .pm-handle { position: absolute; pointer-events: auto; touch-action: none; }
@@ -61,10 +61,10 @@
 /* folio: the page number left of the page, level with its top edge */
 .pm-pagelabel { position: absolute; top: 2px; right: calc(100% + 22px); display: flex; flex-direction: column; align-items: flex-end;
   pointer-events: none; text-align: right; font: 12px/1 ${SANS}; }
-.pm-pagelabel b { font: 400 72px/.82 ${SERIF}; font-variant-numeric: lining-nums tabular-nums; color: var(--margo-folio); }
-.pm-pagelabel.pm-selected b { color: var(--margo-accent-text); font-weight: 500; }
-.pm-pagelabel small { font: 600 10px/1 ${SANS}; letter-spacing: .16em; text-transform: uppercase; color: var(--margo-muted); margin-top: 10px; }
-.pm-pagelabel em { font: italic 500 15px/1.15 ${SERIF}; color: var(--margo-accent-text); margin-top: 7px; max-width: 76px; }
+.pm-pagelabel b { font: 400 72px/.82 ${SERIF}; font-variant-numeric: lining-nums tabular-nums; color: var(--varimargo-folio); }
+.pm-pagelabel.pm-selected b { color: var(--varimargo-accent-text); font-weight: 500; }
+.pm-pagelabel small { font: 600 10px/1 ${SANS}; letter-spacing: .16em; text-transform: uppercase; color: var(--varimargo-muted); margin-top: 10px; }
+.pm-pagelabel em { font: italic 500 15px/1.15 ${SERIF}; color: var(--varimargo-accent-text); margin-top: 7px; max-width: 76px; }
 @media screen {
   /* no room beside the page (placeFolios): the folio sits above it */
   .pm-folio-top .pm-root .pagedjs_pages { gap: 64px; }
@@ -79,10 +79,12 @@
 @media print { [${UI_ATTR}], .pm-overlay, .pm-pagelabel, .pm-rendering { display: none !important; } }
 `;
 
-  const LOGO = `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-    <path fill="#e4007c" d="M6.3 2.5h8.2l5 5v12.2a1.8 1.8 0 0 1-1.8 1.8H6.3a1.8 1.8 0 0 1-1.8-1.8V4.3a1.8 1.8 0 0 1 1.8-1.8z"/>
-    <path fill="#fff" stroke="#8d004d" stroke-width=".9" stroke-linejoin="round" d="M14.5 2.5v3.2a1.8 1.8 0 0 0 1.8 1.8h3.2z"/>
-    <path fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" d="M7.7 17.2V10.8M7.7 12.95a2.15 2.15 0 0 1 4.3 0V17.2M12 12.95a2.15 2.15 0 0 1 4.3 0V17.2"/></svg>`;
+  const LOGO = `<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+    <path fill="#e4007c" d="M5.6 2.5h8.9l5 5v12.9a1.1 1.1 0 0 1-1.1 1.1H5.6a1.1 1.1 0 0 1-1.1-1.1V3.6a1.1 1.1 0 0 1 1.1-1.1z"/>
+    <path fill="#a30059" d="M14.5 7.5h5v2.6z"/>
+    <path fill="#ff8ac4" d="M14.5 2.5v5h5z"/>
+    <path fill="#fff" d="M6.4 5.9H9.7L13.3 18H10.6z"/>
+    <path fill="#ff9acd" d="M14.6 10H17.7L13.3 18L12 13.8z"/></svg>`;
 
   // A box model: four margin fields around a miniature page, two chain
   // buttons in the middle couple opposite margins.
@@ -116,7 +118,7 @@
   .bar { position: fixed; top: 0; left: 0; right: 0; z-index: 2147483647; height: 64px; box-sizing: border-box;
     background: var(--bar); border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 22px; padding: 0 22px; }
   .brand { display: flex; align-items: center; gap: 10px; }
-  .brand b { font: italic 600 29px/1 var(--serif); color: var(--accent-text); letter-spacing: -.005em; }
+  .brand b { font: 600 23px/1 var(--sans); color: var(--accent-text); letter-spacing: -.025em; }
   .brand span { font: 600 10px/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); padding-top: 4px; }
   .seg { display: flex; background: var(--soft); border-radius: 999px; padding: 4px; }
   .seg label { position: relative; padding: 9px 15px; border-radius: 999px; color: var(--muted); font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap; }
@@ -193,7 +195,7 @@
 </style>
 <div class="ui">
   <header class="bar">
-    <div class="brand">${LOGO}<b>Margo</b><span>${msg("tagline")}</span></div>
+    <div class="brand">${LOGO}<b>Varimargo</b><span>${msg("tagline")}</span></div>
     <div class="seg" role="radiogroup" aria-label="${attr(msg("modeGroup"))}">
       <label><input type="radio" name="mode" value="fixed" id="mode-fixed">${msg("modeFixed")}</label>
       <label><input type="radio" name="mode" value="individual" id="mode-individual">${msg("modeIndividual")}</label>
@@ -235,7 +237,7 @@
   dialog { width: min(440px, calc(100vw - 32px)); box-sizing: border-box; border: 0; border-radius: 18px; padding: 26px 28px 22px;
     background: #fff; color: #1d1b20; font: 15px/1.5 ${SANS}; box-shadow: 0 30px 80px -20px rgba(0,0,0,.5); }
   dialog::backdrop { background: rgba(29,27,32,.45); }
-  h2 { margin: 0 0 10px; font: 600 30px/1.1 ${SERIF}; }
+  h2 { margin: 0 0 10px; font: 600 22px/1.2 ${SANS}; letter-spacing: -.02em; }
   p { margin: 0 0 14px; }
   a { color: #c4006a; }
   div { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
@@ -254,5 +256,5 @@
 </dialog>`;
 
 
-  margo.look = { EDITOR_CSS, TOOLBAR_HTML, CONSENT_HTML };
+  varimargo.look = { EDITOR_CSS, TOOLBAR_HTML, CONSENT_HTML };
 })();

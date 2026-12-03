@@ -27,13 +27,13 @@ if [ "${1:-}" != "--text" ]; then
 fi
 
 version="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' "$repo/manifest.json")"
-docker build -q -t margo-manual "$here" >/dev/null
-docker run --rm -v "$out:/out" -v "$repo:/repo:ro" margo-manual bash -c '
+docker build -q -t varimargo-manual "$here" >/dev/null
+docker run --rm -v "$out:/out" -v "$repo:/repo:ro" varimargo-manual bash -c '
   set -e
   mkdir /fonts
   python3 /repo/manual/fonts.py /repo/fonts/ibmplexsans-normal-latin.woff2 /fonts
-  python3 /repo/manual/pdf.py /repo/manual de "$0" /out/margo-handbuch.pdf
-  python3 /repo/manual/pdf.py /repo/manual en "$0" /out/margo-manual.pdf
+  python3 /repo/manual/pdf.py /repo/manual de "$0" /out/varimargo-handbuch.pdf
+  python3 /repo/manual/pdf.py /repo/manual en "$0" /out/varimargo-manual.pdf
 ' "$version"
-cp "$out"/margo-*.pdf "$repo/docs/"
-echo "manual $version in docs/margo-handbuch.pdf and docs/margo-manual.pdf"
+cp "$out"/varimargo-*.pdf "$repo/docs/"
+echo "manual $version in docs/varimargo-handbuch.pdf and docs/varimargo-manual.pdf"

@@ -1,6 +1,6 @@
 {
   "extName": {
-    "message": "Margo – Druckränder je Seite"
+    "message": "Varimargo – Druckränder je Seite"
   },
   "extDescription": {
     "message": "Druckränder jeder Seite einzeln ziehen, den Text neu umbrechen sehen, dann drucken."
@@ -51,7 +51,7 @@
     "message": "Schließen"
   },
   "closeTitle": {
-    "message": "Margo schließen und die Seite neu laden"
+    "message": "Varimargo schließen und die Seite neu laden"
   },
   "proofSheet": {
     "message": "Prüfbogen"
@@ -60,10 +60,10 @@
     "message": "Prüfbogen ein- oder ausklappen"
   },
   "permNotice": {
-    "message": "Ein Teil der Gestaltung liegt auf $1. Margo darf diese Dateien noch nicht lesen; ohne sie fehlen Farben oder Schriften in Vorschau und Druck."
+    "message": "Ein Teil der Gestaltung liegt auf $1. Varimargo darf diese Dateien noch nicht lesen; ohne sie fehlen Farben oder Schriften in Vorschau und Druck."
   },
   "permFrameTitle": {
-    "message": "Margo Zugriff auf diesen Server erlauben"
+    "message": "Varimargo Zugriff auf diesen Server erlauben"
   },
   "permAllow": {
     "message": "Zugriff erlauben"
@@ -72,7 +72,7 @@
     "message": "Erlaubt."
   },
   "permDenied": {
-    "message": "Nicht erlaubt; Margo druckt ohne diese Gestaltung."
+    "message": "Nicht erlaubt; Varimargo druckt ohne diese Gestaltung."
   },
   "defaultsAll": {
     "message": "Standard für alle Seiten"
@@ -186,7 +186,7 @@
     "message": "Bevor es losgeht"
   },
   "consentText": {
-    "message": "Margo liest den Inhalt dieser Seite, um sie in Druckseiten zu setzen. Damit deine Ränder beim nächsten Mal wieder da sind, speichert es sie zusammen mit der Adresse der Seite. Beides bleibt in deinem Browser."
+    "message": "Varimargo liest den Inhalt dieser Seite, um sie in Druckseiten zu setzen. Damit deine Ränder beim nächsten Mal wieder da sind, speichert es sie zusammen mit der Adresse der Seite. Beides bleibt in deinem Browser."
   },
   "consentAccept": {
     "message": "Einverstanden"
@@ -198,10 +198,10 @@
     "message": "Datenschutzerklärung"
   },
   "privacyUrl": {
-    "message": "https://decaswift.github.io/margo/datenschutz.html"
+    "message": "https://varimargo.com/datenschutz.html"
   },
   "forgetAll": {
-    "message": "Alles löschen, was Margo gespeichert hat"
+    "message": "Alles löschen, was Varimargo gespeichert hat"
   },
   "forgetConfirm": {
     "message": "Wirklich alles löschen?"

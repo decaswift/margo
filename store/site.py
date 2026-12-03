@@ -41,7 +41,7 @@ T = {
    ("Dichte Krume", "Zu kurze Gare oder zu wenig Wasser. Erhöhen Sie das Wasser in kleinen Schritten von 72 auf 75 Prozent."),
    ("Blasse Kruste", "Der Topf war nicht heiß genug. Heizen Sie länger vor und backen Sie die letzten Minuten bei offener Ofentür nach.")],
   outro="Notieren Sie Temperaturen und Zeiten. Nach drei, vier Laiben kennen Sie Ihren Ansatz und Ihren Ofen und brauchen kein Rezept mehr.",
-  footer="© Krume &amp; Kruste · Ein erfundenes Backblog für die Bilder von Margo"),
+  footer="© Krume &amp; Kruste · Ein erfundenes Backblog für die Bilder von Varimargo"),
 "en": dict(
   site="Crumb &amp; Crust", nav=["Recipes", "Basics", "Tools", "About"],
   kicker="Basics · 12 minute read", title="Sourdough for Beginners",
@@ -68,7 +68,7 @@ T = {
    ("Dense crumb", "Too short a proof or too little water. Raise the water in small steps from 72 to 75 percent."),
    ("Pale crust", "The pot was not hot enough. Preheat longer and bake the last minutes with the oven door ajar.")],
   outro="Write down temperatures and times. After three or four loaves you know your starter and your oven, and you no longer need a recipe.",
-  footer="© Crumb &amp; Crust · A fictional baking blog for Margo's images"),
+  footer="© Crumb &amp; Crust · A fictional baking blog for Varimargo's images"),
 }
 
 CSS = """

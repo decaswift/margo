@@ -18,13 +18,13 @@ STATE = {
 # local test server, which sends no CORS header.
 CDN = "http://cdn.example.com/blocked.css"
 RENDERED = """() => /^\\d+ (Seiten?|pages?)($|[,;])/.test(
-    document.querySelector('[data-margo-ui=toolbar]')?.shadowRoot.getElementById('status')?.textContent ?? '')"""
+    document.querySelector('[data-varimargo-ui=toolbar]')?.shadowRoot.getElementById('status')?.textContent ?? '')"""
 
 
 def start(ctx, page, url):
     page.goto(url)
     worker = ctx.service_workers[0] if ctx.service_workers else ctx.wait_for_event("serviceworker")
-    worker.evaluate("""async ([url, state]) => { await chrome.storage.local.set({ consent: true, ['margo:' + url]: state });
+    worker.evaluate("""async ([url, state]) => { await chrome.storage.local.set({ consent: true, ['varimargo:' + url]: state });
         const [tab] = await chrome.tabs.query({ url }); await startEditor(tab.id); }""", [url, STATE])
     page.wait_for_function(RENDERED, timeout=60000)
 

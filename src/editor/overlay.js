@@ -1,12 +1,12 @@
 "use strict";
 /**
- * What Margo draws on every page: the dashed text area with its draggable
+ * What Varimargo draws on every page: the dashed text area with its draggable
  * lines, the value in each margin, and the page number beside the page.
  */
 (() => {
-  const { MM, SIDES, OPPOSITE, LABELS, msg, mmText, sameMargins } = margo.core;
-  const { settings } = margo;
-  const { view } = margo.pagination;
+  const { MM, SIDES, OPPOSITE, LABELS, msg, mmText, sameMargins } = varimargo.core;
+  const { settings } = varimargo;
+  const { view } = varimargo.pagination;
 
   /** Distance of the tip from the pointer, and from the edge of the page, in px. */
   const TIP_GAP = 14;
@@ -93,7 +93,7 @@
       place(overlay, margins, coupled ? [side, opposite] : [side]);
       const label = coupled ? `${LABELS[side]} = ${LABELS[opposite]}` : LABELS[side];
       showTip(tip, `${label}: ${mmText(margins[side])}`, clientX - page.left, clientY - page.top, page);
-      margo.toolbar.showValues(margins);
+      varimargo.toolbar.showValues(margins);
     };
     const finish = (commit) => {
       listening.abort();
@@ -103,7 +103,7 @@
         settings.commitMargins(n, start, margins);
       } else {
         place(overlay, start);
-        margo.toolbar.showValues(start);
+        varimargo.toolbar.showValues(start);
       }
     };
     const key = (e) => {
@@ -162,10 +162,10 @@
 
   /** Select page n; the proof sheet shows its margins. */
   function select(n) {
-    margo.toolbar.commitField(); // a value being typed belongs to the old page
+    varimargo.toolbar.commitField(); // a value being typed belongs to the old page
     view.selected = n;
     markSelected();
-    margo.toolbar.update();
+    varimargo.toolbar.update();
   }
 
   /**
@@ -180,5 +180,5 @@
     classList.toggle("pm-folio-top", [...labels].some((label) => label.getBoundingClientRect().left < 4));
   }
 
-  margo.overlay = { add, placeFolios, dragEnd };
+  varimargo.overlay = { add, placeFolios, dragEnd };
 })();

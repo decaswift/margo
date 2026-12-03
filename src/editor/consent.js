@@ -2,10 +2,10 @@
 /**
  * Consent before the first use. The Chrome Web Store wants users to agree in
  * the product's own interface before it handles their data, even if nothing
- * leaves the device. Until then Margo reads nothing from the page.
+ * leaves the device. Until then Varimargo reads nothing from the page.
  */
 (() => {
-  const { SHADOW, UI_ATTR } = margo.core;
+  const { SHADOW, UI_ATTR } = varimargo.core;
 
   /**
    * Show the dialog and wait for the answer.
@@ -15,7 +15,7 @@
     const host = document.createElement("div");
     host.setAttribute(UI_ATTR, "consent");
     const shadow = host.attachShadow(/** @type {ShadowRootInit} */ (SHADOW));
-    shadow.innerHTML = margo.look.CONSENT_HTML;
+    shadow.innerHTML = varimargo.look.CONSENT_HTML;
     document.documentElement.appendChild(host);
     const dialog = shadow.querySelector("dialog");
     dialog.showModal();
@@ -33,9 +33,9 @@
   async function given() {
     if ((await chrome.storage.local.get("consent")).consent) return true;
     const accepted = await ask();
-    if (accepted) await margo.settings.store({ consent: true });
+    if (accepted) await varimargo.settings.store({ consent: true });
     return accepted;
   }
 
-  margo.consent = { given };
+  varimargo.consent = { given };
 })();

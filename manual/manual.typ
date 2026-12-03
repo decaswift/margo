@@ -1,14 +1,14 @@
 // The printed manual. Same text as on GitHub (manual/<lang>/README.md), set as
 // a book page: a wide outer margin holds page number, chapter number and notes,
-// as Margo does on screen. Built by manual/build.sh.
+// as Varimargo does on screen. Built by manual/build.sh.
 #let lang = sys.inputs.lang
 #let version = sys.inputs.version
 #let date = sys.inputs.date
 #let t = (
   de: (title: "Handbuch", tagline: "Druckränder je Seite", contents: "Inhalt", page: "Seite",
-    colophon: [Margo #version, Stand #date. #sym.copyright 2026 DecaSwift UG (haftungsbeschränkt), Kiel. Margo ist freie Software (GPL-3.0). Gesetzt aus der EB Garamond und der IBM Plex Sans.]),
+    colophon: [Varimargo #version, Stand #date. #sym.copyright 2026 DecaSwift UG (haftungsbeschränkt), Kiel. Varimargo ist freie Software (GPL-3.0).]),
   en: (title: "Manual", tagline: "Print margins per page", contents: "Contents", page: "Page",
-    colophon: [Margo #version, as of #date. #sym.copyright 2026 DecaSwift UG (haftungsbeschränkt), Kiel. Margo is free software (GPL-3.0). Set in EB Garamond and IBM Plex Sans.]),
+    colophon: [Varimargo #version, as of #date. #sym.copyright 2026 DecaSwift UG (haftungsbeschränkt), Kiel. Varimargo is free software (GPL-3.0).]),
 ).at(lang)
 
 #let magenta = rgb("#e4007c")
@@ -20,12 +20,14 @@
 #let small = "EB Garamond 08" // cut for small sizes
 #let sans = "IBM Plex Sans"
 
-#set document(title: "Margo: " + t.title, author: "DecaSwift UG (haftungsbeschränkt)")
+#set document(title: "Varimargo: " + t.title, author: "DecaSwift UG (haftungsbeschränkt)")
 #set text(font: serif, size: 11.6pt, fill: ink, lang: lang, region: if lang == "de" { "DE" } else { "GB" },
   number-type: "old-style", hyphenate: true, features: (locl: 0), // its German capitals have umlaut dots that touch the letter
   costs: (widow: 300%, orphan: 300%, runt: 200%))
 #set par(justify: true, leading: 0.66em, spacing: 1.1em)
 #show enum: set block(below: 1.25em)
+
+#show "Varimargo": set text(hyphenate: false)
 
 // ---------- cover: a sheet with its own margins ----------
 #let m = (top: 118mm, side: 26mm, bottom: 34mm)
@@ -37,8 +39,8 @@
   #place(bottom + center, dy: -m.bottom / 2 + 4pt, value[34])
   #place(left + horizon, dx: m.side / 2 - 22pt, dy: 42mm, rotate(-90deg, value[26]))
   #place(right + horizon, dx: -m.side / 2 + 22pt, dy: 42mm, rotate(90deg, value[26]))
-  #place(top + left, dx: m.side + 11mm, dy: m.top + 13mm, text(fill: white, size: 108pt, style: "italic")[Margo])
-  #place(top + left, dx: m.side + 13mm, dy: m.top + 66mm, text(fill: white, size: 25pt)[#t.title])
+  #place(top + left, dx: m.side + 12mm, dy: m.top + 15mm, text(font: sans, fill: white, size: 66pt, weight: "semibold", tracking: -0.03em)[Varimargo])
+  #place(top + left, dx: m.side + 13mm, dy: m.top + 46mm, text(font: sans, fill: white, size: 22pt)[#t.title])
   #place(bottom + left, dx: m.side + 13mm, dy: -m.bottom - 12mm,
     text(font: sans, fill: white, size: 8.4pt, weight: "semibold", tracking: 0.18em, upper(t.tagline)))
 ]
@@ -60,10 +62,10 @@
 #set heading(numbering: "1")
 #show heading.where(level: 1): it => block(above: 2.5em, below: 0.9em, sticky: true, breakable: false)[
   #set par(justify: false)
-  #text(size: 25pt, weight: "regular", hyphenate: false)[#it.body]
+  #text(font: sans, size: 19pt, weight: "semibold", tracking: -0.02em, hyphenate: false)[#it.body]
 ]
 #show heading.where(level: 2): it => block(above: 1.7em, below: 0.7em, sticky: true,
-  text(size: 15pt, style: "italic", weight: "regular", fill: accent, it.body))
+  text(font: sans, size: 10.8pt, weight: "semibold", fill: accent, it.body))
 
 // Names of controls look like the controls.
 #show strong: it => text(font: sans, size: 0.83em, weight: "semibold", number-type: "lining", it.body)
@@ -107,7 +109,7 @@
 #[
   #set par(justify: false)
   #v(6mm)
-  #text(size: 25pt)[#t.contents]
+  #text(font: sans, size: 19pt, weight: "semibold", tracking: -0.02em)[#t.contents]
   #v(5mm)
   #context for h in query(heading.where(level: 1)) {
     let n = counter(page).at(h.location()).first()

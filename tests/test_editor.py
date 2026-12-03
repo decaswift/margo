@@ -51,7 +51,7 @@ def start_editor(ctx, page, url=URL, consent=True):
 def wait_rendered(page):
     page.wait_for_function(
         """() => {
-            const host = document.querySelector('[data-margo-ui=toolbar]');
+            const host = document.querySelector('[data-varimargo-ui=toolbar]');
             const s = host?.shadowRoot.getElementById('status')?.textContent ?? '';
             return /^\\d+ (Seiten?|pages?)($|[,;])/.test(s);
         }""",
@@ -138,7 +138,7 @@ def test_builder(ctx):
     page1 = page.evaluate("document.querySelector('.pm-root .pagedjs_page .pagedjs_page_content').innerText")
     check("Teamleitung" in page1 and "Absatz 2." in page1,
           f"builder: text in the flex wrapper starts on page 1 under the title, page 2 continues: {first_text(page, 2)!r}")
-    bar = page.evaluate("(() => { const b = document.querySelector('.pm-root .bar'); return [getComputedStyle(b).display, b.hasAttribute('data-margo-block')]; })()")
+    bar = page.evaluate("(() => { const b = document.querySelector('.pm-root .bar'); return [getComputedStyle(b).display, b.hasAttribute('data-varimargo-block')]; })()")
     check(bar == ["flex", False], f"builder: short flex row keeps its layout: {bar}")
     check(page.locator(".pm-root .fab").count() == 0, "builder: fixed button left out by default")
     page.locator("#print-fixed").check()
@@ -224,7 +224,7 @@ def test_access(ctx, page):
     check("text" not in res[0] and "text" in res[1], f"service worker hands out stylesheets only: {res[0]}")
 
     # A hostile page embeds the frame itself and asks for every website.
-    page.evaluate("""() => { const src = document.querySelector('[data-margo-ui=toolbar]').shadowRoot.getElementById('perm-frame').src;
+    page.evaluate("""() => { const src = document.querySelector('[data-varimargo-ui=toolbar]').shadowRoot.getElementById('perm-frame').src;
         const f = document.createElement('iframe'); f.name = 'hostile'; f.style.cssText = 'position:fixed;left:0;top:200px;z-index:2147483647';
         f.src = src + '#' + encodeURIComponent(JSON.stringify({ origins: ['<all_urls>'], nonce: 'x' })); document.documentElement.appendChild(f); }""")
     hostile = page.frame_locator("iframe[name=hostile]").locator("#allow:enabled")
@@ -275,21 +275,22 @@ def launch(p, profile, lang):
     )
 
 
-def test_consent(ctx, page):
+def test_consent(ctx, page, lang, title, agree):
     """First use: nothing happens to the page until the user agrees."""
     body = "document.body.innerHTML.length"
     before = page.evaluate(body)
     start_editor(ctx, page, consent=False)
-    accept = page.get_by_role("button", name="I agree")
+    accept = page.get_by_role("button", name=agree)
     accept.wait_for(timeout=10000)
     check(page.evaluate(body) == before, "consent: page untouched while the dialog is open")
-    page.screenshot(path=f"{OUT}/consent.png")
-    page.evaluate("document.querySelector('[data-margo-ui=consent]').shadowRoot.getElementById('accept').click()")
+    check(page.locator("[data-varimargo-ui=consent] h2").text_content() == title, f"consent: dialog in the browser's language ({lang})")
+    page.screenshot(path=f"{OUT}/consent-{lang}.png")
+    page.evaluate("document.querySelector('[data-varimargo-ui=consent]').shadowRoot.getElementById('accept').click()")
     page.wait_for_timeout(300)
     check(accept.is_visible(), "consent: a script of the page cannot agree")
     page.keyboard.press("Escape")
     accept.wait_for(state="detached", timeout=5000)
-    check(page.evaluate(body) == before and page.locator("[data-margo-ui=toolbar]").count() == 0, "consent: Esc leaves the page as it was")
+    check(page.evaluate(body) == before and page.locator("[data-varimargo-ui=toolbar]").count() == 0, "consent: Esc leaves the page as it was")
     start_editor(ctx, page, consent=False)
     accept.click()
     wait_rendered(page)
@@ -301,11 +302,11 @@ def test_forget(ctx, page):
     stored = lambda: sorted(worker(ctx).evaluate("chrome.storage.local.get(null).then(Object.keys)"))
     check(len(stored()) == 2, f"forget: settings and consent stored before: {stored()}")
     forget = page.locator("#forget")
-    page.evaluate("() => { const b = document.querySelector('[data-margo-ui=toolbar]').shadowRoot.getElementById('forget'); b.click(); b.click(); }")
+    page.evaluate("() => { const b = document.querySelector('[data-varimargo-ui=toolbar]').shadowRoot.getElementById('forget'); b.click(); b.click(); }")
     forget.click()
     check(len(stored()) == 2 and forget.text_content() == "Really delete everything?", "forget: the first click only asks, scripts do not count")
     forget.click()
-    page.wait_for_function("() => document.querySelector('[data-margo-ui=toolbar]').shadowRoot.getElementById('forget').textContent === 'Everything deleted'")
+    page.wait_for_function("() => document.querySelector('[data-varimargo-ui=toolbar]').shadowRoot.getElementById('forget').textContent === 'Everything deleted'")
     page.wait_for_function("() => !document.querySelector('.pm-custom')", timeout=30000)
     wait_rendered(page)
     check(stored() == [], f"forget: nothing stored any more: {stored()}")
@@ -317,7 +318,7 @@ def test_forget(ctx, page):
 
 
 def test_incognito(ctx):
-    """In an incognito window Margo works but stores nothing. Playwright does not
+    """In an incognito window Varimargo works but stores nothing. Playwright does not
     see that window, so a page of the extension drives it."""
     ext_id = worker(ctx).url.split("/")[2]
     settings = ctx.new_page()
@@ -340,13 +341,13 @@ def test_incognito(ctx):
         let status = "";
         for (let i = 0; i < 60 && !/^\\d+ /.test(status); i++) {
             await wait(500);
-            status = await run(() => document.querySelector('[data-margo-ui=toolbar]')?.shadowRoot.getElementById('status')?.textContent ?? '');
+            status = await run(() => document.querySelector('[data-varimargo-ui=toolbar]')?.shadowRoot.getElementById('status')?.textContent ?? '');
         }
-        await run(() => { const s = document.querySelector('[data-margo-ui=toolbar]').shadowRoot.getElementById('size');
+        await run(() => { const s = document.querySelector('[data-varimargo-ui=toolbar]').shadowRoot.getElementById('size');
             s.value = 'A5'; s.dispatchEvent(new Event('change')); });
         await wait(1500);
-        const size = await run(() => document.querySelector('[data-margo-ui=toolbar]').shadowRoot.getElementById('paper').textContent);
-        const asks = await run(() => !document.querySelector('[data-margo-ui=toolbar]').shadowRoot.getElementById('perm').hidden);
+        const size = await run(() => document.querySelector('[data-varimargo-ui=toolbar]').shadowRoot.getElementById('paper').textContent);
+        const asks = await run(() => !document.querySelector('[data-varimargo-ui=toolbar]').shadowRoot.getElementById('perm').hidden);
         const incognito = await run(() => chrome.extension.inIncognitoContext);
         await chrome.windows.remove(win.id);
         return { incognito, asks, status, size, stored: Object.keys(await chrome.storage.local.get(null)) };
@@ -366,7 +367,7 @@ def test_english(p):
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(URL)
-        test_consent(ctx, page)
+        test_consent(ctx, page, "en", "Before you start", "I agree")
         check(re.fullmatch(r"\d+ pages", status(page) or "") is not None, f"en: status {status(page)!r}")
         check(page.locator("#sel-title").text_content().startswith("Page 1 of "), f"en: title {page.locator('#sel-title').text_content()!r}")
         check(page.locator("#sel-tag").text_content() == "default margins", "en: tag")
@@ -375,7 +376,7 @@ def test_english(p):
         allow.wait_for(timeout=10000)
         check(allow.is_visible(), "en: permission button in English")
         drag(page, 2, "top", 0, 2.5, check_tip="Top: 17.5 mm")
-        ui_text = page.evaluate("document.querySelector('[data-margo-ui=toolbar]').shadowRoot.textContent + [...document.querySelectorAll('.pm-pagelabel, .pm-value')].map(e => e.textContent).join(' ')")
+        ui_text = page.evaluate("document.querySelector('[data-varimargo-ui=toolbar]').shadowRoot.textContent + [...document.querySelectorAll('.pm-pagelabel, .pm-value')].map(e => e.textContent).join(' ')")
         german = [w for w in ("Seite", "Ränder", "Drucken", "Oben", "Prüfbogen", "17,5") if w in ui_text]
         check(not german, f"en: no German left in the UI: {german}")
         check(re.search(r"__MSG_|\b(statusPages|titlePage|sideTop)\b", ui_text) is None, "en: no raw message keys")
@@ -526,7 +527,7 @@ def test_modes(page):
 
 
 def test_coupling(ctx, page):
-    """Coupled sides change together when typing; fonts are Margo's own."""
+    """Coupled sides change together when typing; fonts are Varimargo's own."""
     # Coupling: with "links und rechts gleich" a typed left margin sets the right one too.
     page.locator('.pm-overlay[data-page="2"]').click(position={"x": 200, "y": 300})
     page.locator("#link-lr").check()
@@ -539,14 +540,14 @@ def test_coupling(ctx, page):
     check(near(margins(page, 2), left=22, right=22), f"coupled left and right: {margins(page, 2)}")
     check(page.locator(".chain-lr").first.get_attribute("aria-pressed") == "true", "chain button shows the coupling")
     page.locator("#link-lr").uncheck()
-    fonts = page.evaluate("() => ['Margo Garamond', 'Margo Plex'].map(f => document.fonts.check(`16px '${f}'`))")
+    fonts = page.evaluate("() => ['Varimargo Garamond', 'Varimargo Plex'].map(f => document.fonts.check(`16px '${f}'`))")
     check(fonts == [True, True], f"bundled fonts loaded: {fonts}")
     ext_id = (ctx.service_workers[0].url.split("/")[2])
     probe = ctx.new_page()  # own tab: the refused fetch logs a console error
     probe.goto(URL)
     hidden = probe.evaluate("""async (id) => { try { await fetch(`chrome-extension://${id}/fonts/ebgaramond-normal-latin.woff2`); return false; } catch { return true; } }""", ext_id)
     probe.close()
-    check(hidden, "web page cannot fetch Margo's font files (not web accessible)")
+    check(hidden, "web page cannot fetch Varimargo's font files (not web accessible)")
 
 
 def test_printing(page):
@@ -579,7 +580,7 @@ def main():
         page.on("pageerror", lambda e: errors.append(str(e) + " @ " + (e.stack or "").split("\n")[1:4].__str__()))
         page.on("console", lambda m: m.type == "error" and errors.append(m.text))
         page.goto(URL)
-        start_editor(ctx, page)
+        test_consent(ctx, page, "de", "Bevor es losgeht", "Einverstanden")
 
         test_layout(ctx, page)
         test_drag(page)

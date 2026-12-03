@@ -4,14 +4,14 @@
  *
  * The editor consists of classic scripts, not ES modules: a content script
  * could import modules only if they were web accessible, and then any page
- * could detect Margo by them. Every file adds one object to `margo`, which
+ * could detect Varimargo by them. Every file adds one object to `varimargo`, which
  * lives in the extension's isolated world and is invisible to the page. The
  * order is in background.js (EDITOR_FILES); core.js comes first, main.js last.
  *
  * @typedef {"top"|"right"|"bottom"|"left"} Side
  * @typedef {{top: number, right: number, bottom: number, left: number}} Margins in mm
  */
-globalThis.margo = {};
+globalThis.varimargo = {};
 (() => {
   /** CSS pixels per millimetre (96 px are one inch). */
   const MM = 96 / 25.4;
@@ -31,13 +31,13 @@ globalThis.margo = {};
   const MIN_CONTENT_MM = 20;
 
   /**
-   * Closed: scripts of the page cannot reach Margo's controls, and so cannot
+   * Closed: scripts of the page cannot reach Varimargo's controls, and so cannot
    * trick the user into pressing them. Test builds use "open" (package.py).
    */
   const SHADOW = { mode: "closed" };
 
-  /** Marks every element Margo itself adds to the document. */
-  const UI_ATTR = "data-margo-ui";
+  /** Marks every element Varimargo itself adds to the document. */
+  const UI_ATTR = "data-varimargo-ui";
 
   /**
    * Text of the interface in Chrome's language (_locales/<lang>/messages.json,
@@ -63,5 +63,5 @@ globalThis.margo = {};
   /** @param {Margins} a @param {Margins} b */
   const sameMargins = (a, b) => SIDES.every((side) => a[side] === b[side]);
 
-  margo.core = { MM, SIZES, SIDES, OPPOSITE, MIN_CONTENT_MM, SHADOW, UI_ATTR, LABELS, msg, attr, number, mmText, round, sameMargins };
+  varimargo.core = { MM, SIZES, SIDES, OPPOSITE, MIN_CONTENT_MM, SHADOW, UI_ATTR, LABELS, msg, attr, number, mmText, round, sameMargins };
 })();

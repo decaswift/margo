@@ -21,8 +21,8 @@
  * @property {{tb: boolean, lr: boolean}} link coupled opposite margins
  */
 (() => {
-  const { SIZES, SIDES, OPPOSITE, MIN_CONTENT_MM, round, sameMargins } = margo.core;
-  const KEY = "margo:" + location.origin + location.pathname + location.search;
+  const { SIZES, SIDES, OPPOSITE, MIN_CONTENT_MM, round, sameMargins } = varimargo.core;
+  const KEY = "varimargo:" + location.origin + location.pathname + location.search;
 
   /** @returns {Settings} */
   const initial = () => ({
@@ -189,7 +189,7 @@
     return css;
   }
 
-  margo.settings = {
+  varimargo.settings = {
     state, events, load, store, update, setLink, forgetEverything,
     individual, marginsOf, differs, hasOwnMargins, linked, pageSize, withMargin, fit,
     setPageMargins, commitMargins, applyFrom, resetPage, resetAllPages, pageCss,

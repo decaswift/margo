@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 24 24">
+  <!-- Varimargo: a sheet in process magenta (#e4007c, CMYK 0/100/0/0) with a
+       folded V. The dog-ear is a medium pink: the one tone that stands out
+       from light toolbars, dark toolbars and the sheet. Source of icon-*.png. -->
+  <path fill="#e4007c" d="M5.6 2.5h8.9l5 5v12.9a1.1 1.1 0 0 1-1.1 1.1H5.6a1.1 1.1 0 0 1-1.1-1.1V3.6a1.1 1.1 0 0 1 1.1-1.1z"/>
+  <path fill="#a30059" d="M14.5 7.5h5v2.6z"/>
+  <path fill="#ff8ac4" d="M14.5 2.5v5h5z"/>
+  <path fill="#ffffff" d="M6.4 5.9H9.7L13.3 18H10.6z"/>
+  <path fill="#ff9acd" d="M14.6 10H17.7L13.3 18L12 13.8z"/>
+</svg>

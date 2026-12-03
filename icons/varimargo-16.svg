@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24">
+  <!-- 16px cut of varimargo.svg: larger sheet, V and dog-ear, no shadow, which
+       would only blur at this size. Used for icon-16.png only. -->
+  <path fill="#e4007c" d="M4.8 1.8h8.3l7 7v12.1a1.2 1.2 0 0 1-1.2 1.2H4.8a1.2 1.2 0 0 1-1.2-1.2V3a1.2 1.2 0 0 1 1.2-1.2z"/>
+  <path fill="#ff8ac4" d="M13.1 1.8v7h7z"/>
+  <path fill="#ffffff" d="M5.2 5.4H9.3L13.5 19.4H10z"/>
+  <path fill="#ffb3da" d="M15.1 11.2H18.8L13.5 19.4L11.9 14.6z"/>
+</svg>

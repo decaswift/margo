@@ -1,26 +1,26 @@
 "use strict";
 /**
- * Margo's typefaces: EB Garamond (brand, page numbers, values) and IBM Plex
+ * Varimargo's typefaces: EB Garamond (brand, page numbers, values) and IBM Plex
  * Sans (controls), shipped with the extension (SIL OFL, fonts/).
  *
  * The service worker reads the files and passes their bytes on. They are not
- * web accessible, so pages cannot detect Margo by them, and a page's
+ * web accessible, so pages cannot detect Varimargo by them, and a page's
  * Content-Security-Policy for fonts cannot block a FontFace made from bytes.
- * The family names are Margo's own and cannot clash with the page's fonts.
+ * The family names are Varimargo's own and cannot clash with the page's fonts.
  */
 (() => {
   const LATIN = "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD";
   const LATIN_EXT = "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF";
   const FONT_FACES = [
-    ["Margo Garamond", "fonts/ebgaramond-normal-latin.woff2", "normal", "400 800", LATIN],
-    ["Margo Garamond", "fonts/ebgaramond-normal-latin-ext.woff2", "normal", "400 800", LATIN_EXT],
-    ["Margo Garamond", "fonts/ebgaramond-italic-latin.woff2", "italic", "400 800", LATIN],
-    ["Margo Garamond", "fonts/ebgaramond-italic-latin-ext.woff2", "italic", "400 800", LATIN_EXT],
-    ["Margo Plex", "fonts/ibmplexsans-normal-latin.woff2", "normal", "400 600", LATIN],
-    ["Margo Plex", "fonts/ibmplexsans-normal-latin-ext.woff2", "normal", "400 600", LATIN_EXT],
+    ["Varimargo Garamond", "fonts/ebgaramond-normal-latin.woff2", "normal", "400 800", LATIN],
+    ["Varimargo Garamond", "fonts/ebgaramond-normal-latin-ext.woff2", "normal", "400 800", LATIN_EXT],
+    ["Varimargo Garamond", "fonts/ebgaramond-italic-latin.woff2", "italic", "400 800", LATIN],
+    ["Varimargo Garamond", "fonts/ebgaramond-italic-latin-ext.woff2", "italic", "400 800", LATIN_EXT],
+    ["Varimargo Plex", "fonts/ibmplexsans-normal-latin.woff2", "normal", "400 600", LATIN],
+    ["Varimargo Plex", "fonts/ibmplexsans-normal-latin-ext.woff2", "normal", "400 600", LATIN_EXT],
   ];
-  const SERIF = `"Margo Garamond", "EB Garamond", Garamond, Georgia, serif`;
-  const SANS = `"Margo Plex", "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif`;
+  const SERIF = `"Varimargo Garamond", "EB Garamond", Garamond, Georgia, serif`;
+  const SANS = `"Varimargo Plex", "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif`;
 
 
   /** The editor starts after this time even if fonts are still missing. */
@@ -39,7 +39,7 @@
       const font = new FontFace(family, bytes, { style, weight, unicodeRange });
       document.fonts.add(await font.load());
     } catch (err) {
-      console.warn("margo: font not loaded", file, err);
+      console.warn("varimargo: font not loaded", file, err);
     }
   }
 
@@ -49,5 +49,5 @@
     await Promise.race([Promise.all(FONT_FACES.map(loadFace)), timeout]);
   }
 
-  margo.fonts = { SERIF, SANS, load };
+  varimargo.fonts = { SERIF, SANS, load };
 })();
