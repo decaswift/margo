@@ -216,5 +216,16 @@
   },
   "privacyUrl": {
     "message": "https://decaswift.github.io/margo/privacy.html"
+  },
+  "forgetAll": {
+    "message": "Delete everything Margo has stored",
+    "description": "Deletes the settings of all pages, the consent and the access to other servers"
+  },
+  "forgetConfirm": {
+    "message": "Really delete everything?",
+    "description": "Second click confirms"
+  },
+  "forgetDone": {
+    "message": "Everything deleted"
   }
 }

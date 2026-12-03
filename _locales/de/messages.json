@@ -199,5 +199,14 @@
   },
   "privacyUrl": {
     "message": "https://decaswift.github.io/margo/datenschutz.html"
+  },
+  "forgetAll": {
+    "message": "Alles löschen, was Margo gespeichert hat"
+  },
+  "forgetConfirm": {
+    "message": "Wirklich alles löschen?"
+  },
+  "forgetDone": {
+    "message": "Alles gelöscht"
   }
 }

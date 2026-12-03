@@ -27,7 +27,7 @@
   const STORE_KEY = "margo:" + location.origin + location.pathname + location.search;
   const UI_ATTR = "data-margo-ui";
 
-  const state = {
+  const initialState = () => ({
     size: "A4",
     landscape: false,
     // "individual": every page has its own margins (`pages`);
@@ -38,7 +38,8 @@
     pages: {}, // page number -> {top, right, bottom, left} in mm
     // Coupled opposite margins: changing one sets the other (Shift inverts).
     link: { tb: false, lr: false },
-  };
+  });
+  const state = initialState();
   let selected = 1;
   let styles = []; // [{href, text}] of the page's CSS, document order
   let contentHtml = ""; // snapshot of <body>
@@ -867,7 +868,7 @@
   .main-def > summary { display: none; }
   .plain { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0 0; }
   select { border: 1px solid var(--line); border-radius: 8px; background: var(--field); padding: 6px 8px; }
-  .link { border: 0; background: none; padding: 10px 0 0; color: var(--accent-text); font-weight: 500; }
+  .link { display: block; border: 0; background: none; padding: 10px 0 0; text-align: left; color: var(--accent-text); font-weight: 500; }
   .hint { margin: 16px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
   kbd { font: 600 11px/1 var(--sans); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 1px 4px; color: var(--ink); }
   @media (max-width: 1180px) { .card { width: 312px; } }
@@ -903,6 +904,7 @@
         <label class="plain switch">${msg("landscape")}<input type="checkbox" id="landscape"></label>
         <label class="plain switch" title="${attr(msg("printFixedTitle"))}">${msg("printFixed")}<input type="checkbox" id="print-fixed"></label>
         <button class="link" id="all-reset">${msg("resetAll")}</button>
+        <button class="link" id="forget">${msg("forgetAll")}</button>
       </div>
       <p class="hint">${msg("hint")}</p>
     </div>
@@ -981,6 +983,24 @@
     $("all-reset").addEventListener("click", () => {
       state.pages = {};
       saveState();
+      scheduleRender();
+    });
+    // Two clicks, and only real ones: a script of the page could press it too.
+    const forget = $("forget");
+    let armed = false;
+    const disarm = () => { armed = false; forget.textContent = msg("forgetAll"); };
+    forget.addEventListener("blur", disarm);
+    forget.addEventListener("click", async (e) => {
+      if (!e.isTrusted) return;
+      if (!armed) {
+        armed = true;
+        forget.textContent = msg("forgetConfirm");
+        return;
+      }
+      await chrome.runtime.sendMessage({ type: "forget-everything" });
+      Object.assign(state, initialState());
+      armed = false;
+      forget.textContent = msg("forgetDone");
       scheduleRender();
     });
     for (const mode of ["fixed", "individual"]) {
