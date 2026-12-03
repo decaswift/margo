@@ -363,8 +363,13 @@
     if (stored) Object.assign(state, stored);
   }
 
+  // Incognito windows share the extension's storage with normal ones, so a
+  // write would leave the page's address on the device. Read, never write.
+  const store = (items) => {
+    if (hasExtensionApi && !chrome.extension.inIncognitoContext) return chrome.storage.local.set(items);
+  };
   function saveState() {
-    if (hasExtensionApi) chrome.storage.local.set({ [STORE_KEY]: state });
+    store({ [STORE_KEY]: state });
   }
 
   function pageSizeMm() {
@@ -1091,7 +1096,7 @@
       dialog.addEventListener("cancel", () => resolve(false)); // Esc
     });
     host.remove();
-    if (accepted) await chrome.storage.local.set({ consent: true });
+    if (accepted) await store({ consent: true });
     return accepted;
   }
 
