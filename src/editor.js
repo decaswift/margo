@@ -1048,12 +1048,63 @@
     if (ui.$) ui.$("status").textContent = text;
   }
 
+  // ---------- consent before the first use ----------
+  // The Chrome Web Store wants users to agree in the product's own interface
+  // before it handles their data, even if nothing leaves the device.
+
+  const CONSENT_HTML = `
+<style>
+  dialog { width: min(440px, calc(100vw - 32px)); box-sizing: border-box; border: 0; border-radius: 18px; padding: 26px 28px 22px;
+    background: #fff; color: #1d1b20; font: 15px/1.5 ${SANS}; box-shadow: 0 30px 80px -20px rgba(0,0,0,.5); }
+  dialog::backdrop { background: rgba(29,27,32,.45); }
+  h2 { margin: 0 0 10px; font: 600 30px/1.1 ${SERIF}; }
+  p { margin: 0 0 14px; }
+  a { color: #c4006a; }
+  div { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+  button { font: 600 14px/1 ${SANS}; border: 0; border-radius: 999px; padding: 12px 20px; cursor: pointer; background: #f1eff3; color: inherit; }
+  #accept { background: #e4007c; color: #fff; }
+  :focus-visible { outline: 2px solid #e4007c; outline-offset: 2px; }
+  @media (prefers-color-scheme: dark) {
+    dialog { background: #26242a; color: #eeedf1; } a { color: #ff4aa5; } button { background: #38353e; }
+  }
+</style>
+<dialog aria-labelledby="title">
+  <h2 id="title">${msg("consentTitle")}</h2>
+  <p>${msg("consentText")}</p>
+  <a href="${attr(msg("privacyUrl"))}" target="_blank" rel="noopener">${msg("consentPrivacy")}</a>
+  <div><button type="button" id="cancel">${msg("consentCancel")}</button><button type="button" id="accept" autofocus>${msg("consentAccept")}</button></div>
+</dialog>`;
+
+  async function hasConsent() {
+    if (!hasExtensionApi || (await chrome.storage.local.get("consent")).consent) return true;
+    const host = document.createElement("div");
+    host.setAttribute(UI_ATTR, "consent");
+    const shadow = host.attachShadow({ mode: "open" });
+    shadow.innerHTML = CONSENT_HTML;
+    document.documentElement.appendChild(host);
+    const dialog = shadow.querySelector("dialog");
+    dialog.showModal();
+    const accepted = await new Promise((resolve) => {
+      // isTrusted: only the user can agree, not a script of the page.
+      shadow.getElementById("accept").addEventListener("click", (e) => { if (e.isTrusted) resolve(true); });
+      shadow.getElementById("cancel").addEventListener("click", () => resolve(false));
+      dialog.addEventListener("cancel", () => resolve(false)); // Esc
+    });
+    host.remove();
+    if (accepted) await chrome.storage.local.set({ consent: true });
+    return accepted;
+  }
+
   async function init() {
+    await loadFonts();
+    if (!(await hasConsent())) {
+      window.__margo = false; // the next click on the icon starts over
+      return;
+    }
     await loadState();
     contentHtml = snapshotBody();
     styles = await collectStyles();
     removeOriginalStyles();
-    await loadFonts();
     buildUi();
     if (hasExtensionApi) {
       chrome.runtime.onMessage.addListener((m) => { if (m?.type === "access-granted") loadBlockedSheets(); });

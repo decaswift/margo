@@ -62,7 +62,7 @@ def capture(p, lang):
         page = ctx.new_page()
         page.goto(url)
         sw = ctx.service_workers[0] if ctx.service_workers else ctx.wait_for_event("serviceworker")
-        sw.evaluate("""async ([url, state]) => { await chrome.storage.local.set({ ['margo:' + url]: state });
+        sw.evaluate("""async ([url, state]) => { await chrome.storage.local.set({ consent: true, ['margo:' + url]: state });
             const [t] = await chrome.tabs.query({ url }); await startEditor(t.id); }""", [url, STATE])
         page.wait_for_function(RENDERED, timeout=60000)
 

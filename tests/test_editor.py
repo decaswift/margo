@@ -26,8 +26,14 @@ def check(cond, msg):
         failures.append(msg)
 
 
-def start_editor(ctx, page, url=URL):
-    sw = ctx.service_workers[0] if ctx.service_workers else ctx.wait_for_event("serviceworker")
+def worker(ctx):
+    return ctx.service_workers[0] if ctx.service_workers else ctx.wait_for_event("serviceworker")
+
+
+def start_editor(ctx, page, url=URL, consent=True):
+    sw = worker(ctx)
+    if consent:
+        sw.evaluate("chrome.storage.local.set({ consent: true })")
     sw.evaluate(
         """async (url) => {
             const [tab] = await chrome.tabs.query({ url });
@@ -35,7 +41,8 @@ def start_editor(ctx, page, url=URL):
         }""",
         url,
     )
-    wait_rendered(page)
+    if consent:
+        wait_rendered(page)
 
 
 def wait_rendered(page):
@@ -212,6 +219,27 @@ def launch(p, profile, lang):
     )
 
 
+def test_consent(ctx, page):
+    """First use: nothing happens to the page until the user agrees."""
+    body = "document.body.innerHTML.length"
+    before = page.evaluate(body)
+    start_editor(ctx, page, consent=False)
+    accept = page.get_by_role("button", name="I agree")
+    accept.wait_for(timeout=10000)
+    check(page.evaluate(body) == before, "consent: page untouched while the dialog is open")
+    page.screenshot(path=f"{OUT}/consent.png")
+    page.evaluate("document.querySelector('[data-margo-ui=consent]').shadowRoot.getElementById('accept').click()")
+    page.wait_for_timeout(300)
+    check(accept.is_visible(), "consent: a script of the page cannot agree")
+    page.keyboard.press("Escape")
+    accept.wait_for(state="detached", timeout=5000)
+    check(page.evaluate(body) == before and page.locator("[data-margo-ui=toolbar]").count() == 0, "consent: Esc leaves the page as it was")
+    start_editor(ctx, page, consent=False)
+    accept.click()
+    wait_rendered(page)
+    check(worker(ctx).evaluate("chrome.storage.local.get('consent')") == {"consent": True}, "consent: agreed once, remembered")
+
+
 def test_english(p):
     """English UI: texts from _locales/en, English number format."""
     with tempfile.TemporaryDirectory() as profile:
@@ -220,7 +248,7 @@ def test_english(p):
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(URL)
-        start_editor(ctx, page)
+        test_consent(ctx, page)
         check(re.fullmatch(r"\d+ pages", status(page) or "") is not None, f"en: status {status(page)!r}")
         check(page.locator("#sel-title").text_content().startswith("Page 1 of "), f"en: title {page.locator('#sel-title').text_content()!r}")
         check(page.locator("#sel-tag").text_content() == "default margins", "en: tag")
