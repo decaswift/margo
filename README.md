@@ -121,6 +121,8 @@ tools/package.py --set-version 0.2.0   # Version vorher in manifest.json setzen
 
 Ins Paket kommt nur, was die Liste in `tools/package.py` erlaubt (Manifest, `LICENSE`, `_locales/`, `src/`, `vendor/paged.min.js` mit Lizenz, Schriften mit Lizenzen, Icons); jede Datei, die Manifest oder Service Worker nennen, muss darin sein. Stand 0.1.0: 22 Dateien, 502 KB. Die Datei lädt man im Developer Dashboard des Stores hoch; jede neue Fassung braucht eine höhere Version.
 
+Beschreibungen in beiden Sprachen, Begründungen der Berechtigungen und die übrigen Angaben für das Dashboard stehen in [store/listing.md](store/listing.md).
+
 ## Store-Bilder
 
 `store/images/de/` und `store/images/en/` enthalten je fünf Screenshots (1280 × 800) und die kleine Werbekachel (440 × 280) als JPEG, wie der Store sie verlangt (ohne Transparenz). Gewählt am 03.12.2026 aus zwei Runden mit 34 Entwürfen, in dieser Reihenfolge:

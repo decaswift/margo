@@ -1,4 +1,8 @@
 {
+  "extName": {
+    "message": "Margo – Print margins per page",
+    "description": "Name in the store and in chrome://extensions, at most 75 characters; the addition tells it from other extensions called Margo"
+  },
   "extDescription": {
     "message": "Drag the print margins of every page separately, watch the text reflow, then print.",
     "description": "Store description, at most 132 characters"

@@ -1,4 +1,7 @@
 {
+  "extName": {
+    "message": "Margo – Druckränder je Seite"
+  },
   "extDescription": {
     "message": "Druckränder jeder Seite einzeln ziehen, den Text neu umbrechen sehen, dann drucken."
   },
