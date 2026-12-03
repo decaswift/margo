@@ -10,15 +10,7 @@ out="$here/out"
 rm -rf "$out"
 mkdir -p "$out"
 python3 "$here/site.py" "$out/site"
-python3 "$repo/tools/package.py" --dist "$out/dist" --unpacked "$out/ext" >/dev/null
-# Like tests/run.sh: the copy may run on localhost without a click on the icon.
-python3 - "$out/ext/manifest.json" <<'EOF'
-import json, sys
-p = sys.argv[1]
-m = json.load(open(p))
-m["host_permissions"] = ["http://localhost/*"]
-json.dump(m, open(p, "w"), indent=2)
-EOF
+python3 "$repo/tools/package.py" --dist "$out/dist" --test-build "$out/ext" >/dev/null
 docker run --rm --ipc=host \
   -v "$out/ext:/ext:ro" -v "$repo:/repo:ro" -v "$out:/out" \
   "$image" bash -c '
