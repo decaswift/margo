@@ -1,6 +1,7 @@
 // Service worker: starts the editor in the active tab (activeTab: the click
 // on the toolbar icon grants access to that tab), fetches stylesheets of
-// other servers the page itself may not read, and hands the editor its fonts.
+// other servers the page itself may not read, knows which servers the user
+// may be asked about, and hands the editor its fonts.
 
 async function startEditor(tabId) {
   const [{ result: running }] = await chrome.scripting.executeScript({
@@ -30,18 +31,63 @@ async function fontData(file) {
   return btoa(bin);
 }
 
-chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (sender.id !== chrome.runtime.id) return false;
-  if (msg?.type === "font") {
-    fontData(msg.file).then((data) => sendResponse({ data }), (err) => sendResponse({ error: String(err) }));
-    return true;
+// Match pattern for exactly one server ("https://cdn.example.com/*"), or null
+// for anything else: no wildcards, no file: or extension addresses.
+function serverPattern(url) {
+  let u;
+  try { u = new URL(url); } catch { return null; }
+  const plainHost = /^([a-z0-9_.-]+|\[[0-9a-f:.]+\])$/i.test(u.hostname); // name, IPv4 or [IPv6]
+  if (!/^https?:$/.test(u.protocol) || !plainHost) return null;
+  return u.origin + "/*";
+}
+
+// Text of a stylesheet. Without a host permission this is a CORS request and
+// succeeds only where the server allows it; with the user's permission for
+// that server, always. Only text/css counts: the page chooses the address, so
+// anything else could be a file the page must not see. `needsAccess` says
+// that the user's permission for the server might help.
+async function fetchStylesheet(url) {
+  let res;
+  try {
+    res = await fetch(url, { credentials: "omit" });
+  } catch (err) {
+    const server = serverPattern(url);
+    const needsAccess = server !== null && !(await chrome.permissions.contains({ origins: [server] }));
+    return { error: String(err), needsAccess };
   }
-  if (msg?.type !== "fetch-css") return false;
-  // Without a host permission this is a CORS request and succeeds only where
-  // the server allows it; with the user's permission for that server, always.
-  fetch(msg.url, { credentials: "omit" })
-    .then((r) => (r.ok ? r.text() : Promise.reject(new Error(`HTTP ${r.status}`))))
-    .then((text) => sendResponse({ text }))
-    .catch((err) => sendResponse({ error: String(err) }));
+  if (!res.ok) return { error: `HTTP ${res.status}` };
+  const type = (res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+  if (type !== "text/css") return { error: `not a stylesheet: ${type || "no type"}` };
+  return { text: await res.text() };
+}
+
+// Which servers the user may be asked about, per tab. The list lives here and
+// not in the address of the permission frame: a page can read and copy that
+// address, and could otherwise have Margo ask for access to every website.
+const accessKey = (tabId) => `access:${tabId}`;
+async function offerAccess(tabId, urls) {
+  const origins = [...new Set(urls.map(serverPattern).filter(Boolean))];
+  await chrome.storage.session.set({ [accessKey(tabId)]: origins });
+  return { origins };
+}
+async function offeredAccess(tabId) {
+  const key = accessKey(tabId);
+  return { origins: (await chrome.storage.session.get(key))[key] ?? [] };
+}
+
+// Messages of the editor (content script) and the permission frame.
+const HANDLERS = {
+  "font": async (msg) => ({ data: await fontData(msg.file) }),
+  "fetch-css": (msg) => fetchStylesheet(msg.url),
+  "offer-access": (msg, tabId) => offerAccess(tabId, msg.urls),
+  "offered-access": (msg, tabId) => offeredAccess(tabId),
+  // The frame cannot reach the editor without the page listening in.
+  "access-granted": async (msg, tabId) => { await chrome.tabs.sendMessage(tabId, { type: "access-granted" }); return {}; },
+};
+
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  const handler = Object.hasOwn(HANDLERS, msg?.type) ? HANDLERS[msg.type] : null;
+  if (sender.id !== chrome.runtime.id || !sender.tab || !handler) return false;
+  handler(msg, sender.tab.id).then(sendResponse, (err) => sendResponse({ error: String(err) }));
   return true; // answer asynchronously
 });
