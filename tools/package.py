@@ -53,8 +53,7 @@ def referenced(manifest):
     for war in manifest.get("web_accessible_resources", []):
         refs |= {r for r in war["resources"] if "*" not in r}
     background = (ROOT / manifest["background"]["service_worker"]).read_text()
-    for block in re.findall(r"files:\s*\[([^\]]*)\]", background):
-        refs |= set(re.findall(r'"([^"]+)"', block))
+    refs |= set(re.findall(r'"((?:src|vendor)/[^"]+)"', background))
     return refs
 
 
@@ -75,7 +74,7 @@ def check_messages(manifest):
         for key in set(msgs) & set(base):
             if subs(msgs[key]) != subs(base[key]):
                 errors.append(f"{lang}: {key} uses {subs(msgs[key])}, {default} {subs(base[key])}")
-    code = "\n".join(p.read_text(encoding="utf-8") for p in sorted((ROOT / "src").glob("*.js")))
+    code = "\n".join(p.read_text(encoding="utf-8") for p in sorted((ROOT / "src").rglob("*.js")))
     named = set(re.findall(r"__MSG_(\w+)__", json.dumps(manifest)))
     named |= set(re.findall(r"\bmsg(?:Text)?\(\s*\"(\w+)\"", code))
     errors += [f"message {k!r} used but missing" for k in sorted(named - set(base))]

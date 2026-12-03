@@ -1,0 +1,176 @@
+"use strict";
+/**
+ * The page's stylesheets: collected once when the editor starts, then filtered
+ * for every pagination to the rules that apply in print.
+ *
+ * @typedef {object} Sheet
+ * @property {string} href base address for url() in the text
+ * @property {string[]} [medias] media queries around a sheet not read yet
+ * @property {string|null} text null while the user's permission is missing
+ */
+(() => {
+  const { MM, UI_ATTR } = margo.core;
+
+  /** @type {Sheet[]} in document order */
+  let sheets = [];
+
+  // ---------- collecting ----------
+
+  const wrapMedia = (text, medias) => medias.reduceRight((inner, media) => `@media ${media} {\n${inner}\n}`, text);
+
+  /**
+   * Text of a stylesheet the page itself may not read.
+   * @returns {Promise<string|null>} null if the user's permission for its
+   *   server might help, "" if nothing will
+   */
+  async function fetchText(url) {
+    const res = await chrome.runtime.sendMessage({ type: "fetch-css", url });
+    if (res.error) console.info("margo: stylesheet not readable", url, res.error);
+    return res.text ?? (res.needsAccess ? null : "");
+  }
+
+  /**
+   * A stylesheet and everything it imports.
+   * @param {CSSStyleSheet} sheet
+   * @param {string} href
+   * @param {string[]} medias media queries it is subject to
+   * @returns {Promise<Sheet[]>}
+   */
+  async function read(sheet, href, medias) {
+    let rules = null;
+    try { rules = sheet.cssRules; } catch { /* another server, not readable for the page */ }
+    if (!rules) {
+      const text = await fetchText(href);
+      return [{ href, medias, text: text === null ? null : wrapMedia(text, medias) }];
+    }
+    const out = [];
+    let text = "";
+    for (const rule of rules) {
+      if (!(rule instanceof CSSImportRule)) {
+        text += `${rule.cssText}\n`;
+      } else if (rule.styleSheet) {
+        const inner = rule.media.mediaText ? [...medias, rule.media.mediaText] : medias;
+        out.push(...await read(rule.styleSheet, rule.styleSheet.href || new URL(rule.href, href).href, inner));
+      }
+    }
+    out.push({ href, text: wrapMedia(text, medias) });
+    return out;
+  }
+
+  /** True for a <link> or <style> that currently has no effect. */
+  const isOff = (el) => el.disabled || el.sheet?.disabled || /\balternate\b/i.test(el.rel ?? "");
+
+  /** Read all stylesheets of the page, in document order. */
+  async function collect() {
+    sheets = [];
+    const elements = /** @type {NodeListOf<HTMLLinkElement|HTMLStyleElement>} */ (document.querySelectorAll("link[rel~='stylesheet'], style"));
+    for (const el of elements) {
+      if (isOff(el) || !el.sheet) continue;
+      const medias = el.media && el.media.trim() !== "all" ? [el.media] : [];
+      sheets.push(...await read(el.sheet, "href" in el ? el.href : document.baseURI, medias));
+    }
+    for (const sheet of document.adoptedStyleSheets) sheets.push(...await read(sheet, document.baseURI, []));
+  }
+
+  /** Take the page's styles out of the document; Margo's interface replaces it. */
+  function removeOriginals() {
+    document.querySelectorAll("link[rel~='stylesheet'], style").forEach((el) => el.remove());
+    document.adoptedStyleSheets = [];
+  }
+
+  // ---------- stylesheets that need permission ----------
+  // Margo asks for no host permissions up front. A stylesheet that neither the
+  // page nor the service worker may read stays a gap until the user allows
+  // access to its server (notice in the proof sheet, permission.html).
+
+  const blocked = () => sheets.filter((sheet) => sheet.text === null);
+
+  /**
+   * Tell the service worker which servers the user may be asked about.
+   * @returns {Promise<string[]>} their match patterns
+   */
+  async function offerAccess() {
+    const res = await chrome.runtime.sendMessage({ type: "offer-access", urls: blocked().map((sheet) => sheet.href) });
+    return res.origins ?? [];
+  }
+
+  /** After the permission: fill the gaps. */
+  async function loadBlocked() {
+    for (const sheet of blocked()) {
+      const text = await fetchText(sheet.href);
+      if (text !== null) sheet.text = wrapMedia(text, sheet.medias);
+    }
+  }
+
+  // ---------- @media as Chrome applies it when printing ----------
+  // Paged.js keeps `@media print` but drops every other @media, including
+  // width queries, so responsive pages would come out in their mobile layout.
+  // Instead, evaluate each query for media type print at the width of the
+  // content box and pass on only the rules that apply.
+
+  /** @type {HTMLIFrameElement|null} an invisible window of the content box's size */
+  let frame = null;
+
+  function windowOfSize(widthPx, heightPx) {
+    if (!frame) {
+      frame = document.createElement("iframe");
+      frame.setAttribute(UI_ATTR, "media");
+      frame.style.cssText = "position:fixed;left:-100000px;top:0;border:0;visibility:hidden;";
+      document.documentElement.appendChild(frame);
+    }
+    frame.style.width = `${widthPx}px`;
+    frame.style.height = `${heightPx}px`;
+    frame.getBoundingClientRect(); // apply the size before matchMedia
+    return frame.contentWindow;
+  }
+
+  /**
+   * Does one media query apply in print? matchMedia would answer for the media
+   * type screen, so the type is evaluated here and only the rest there.
+   * @param {string} query e.g. "only screen and (min-width: 600px)"
+   * @param {Window} win
+   */
+  function applies(query, win) {
+    const words = query.trim().toLowerCase().split(/\s+/);
+    const modifier = words[0] === "not" || words[0] === "only" ? words.shift() : "";
+    const type = /^[a-z]/.test(words[0] ?? "") ? words.shift() : "all";
+    if (words[0] === "and") words.shift();
+    const features = words.join(" ");
+    const typeMatches = type === "all" || type === "print";
+    const result = typeMatches && (features === "" || win.matchMedia(features).matches);
+    return modifier === "not" ? !result : result;
+  }
+
+  /** CSS text of the rules that apply, with @media resolved. */
+  function resolveMedia(rules, win) {
+    let out = "";
+    for (const rule of rules) {
+      if (rule instanceof CSSMediaRule) {
+        const queries = [...rule.media];
+        if (!queries.length || queries.some((query) => applies(query, win))) out += resolveMedia(rule.cssRules, win);
+      } else if (!(rule instanceof CSSStyleRule) && rule.cssRules?.length) {
+        // @supports, @layer, @container, ... may contain @media
+        const prelude = rule.cssText.slice(0, rule.cssText.indexOf("{"));
+        out += `${prelude}{\n${resolveMedia(rule.cssRules, win)}}\n`;
+      } else if (!(rule instanceof CSSImportRule)) { // imports were collected separately
+        out += `${rule.cssText}\n`;
+      }
+    }
+    return out;
+  }
+
+  /** @returns {Record<string, string>[]} stylesheets for Paged.js: {base address: text} */
+  function forPrint() {
+    const { state, pageSize, fit } = margo.settings;
+    const [w, h] = pageSize();
+    const m = fit(state.defaults);
+    const win = windowOfSize((w - m.left - m.right) * MM, (h - m.top - m.bottom) * MM);
+    return sheets.filter((sheet) => sheet.text !== null).map(({ href, text }) => {
+      const sheet = new CSSStyleSheet({ baseURL: href });
+      sheet.replaceSync(text);
+      return { [href]: resolveMedia(sheet.cssRules, win) };
+    });
+  }
+
+  margo.styles = { collect, removeOriginals, offerAccess, loadBlocked, forPrint };
+})();

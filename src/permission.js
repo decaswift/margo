@@ -5,7 +5,7 @@
 // address or from the page: the service worker knows the servers for this tab
 // and tells the editor about the answer.
 const msg = document.getElementById("msg");
-const allow = document.getElementById("allow");
+const allow = /** @type {HTMLButtonElement} */ (document.getElementById("allow"));
 const msgText = (key) => chrome.i18n.getMessage(key);
 document.documentElement.lang = chrome.i18n.getUILanguage();
 document.title = "Margo: " + msgText("permAllow");

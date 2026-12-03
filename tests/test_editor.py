@@ -5,10 +5,13 @@ Loads tests/site/fixture.html, starts the editor through the service worker
 and checks the reflow, the stored state and the printed PDF.
 """
 import io
+import json
 import os
 import re
+import struct
 import sys
 import tempfile
+from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 from pypdf import PdfReader
@@ -191,9 +194,7 @@ def test_access(ctx, page):
 
 def check_icons():
     """Every icon the manifest names exists as a PNG of that size."""
-    import json as _json
-    import struct
-    man = _json.load(open(os.path.join(EXT, "manifest.json")))
+    man = json.loads(Path(EXT, "manifest.json").read_text(encoding="utf-8"))
     named = dict(man.get("icons", {}), **man.get("action", {}).get("default_icon", {}))
     ok = bool(named)
     for size, path in named.items():
@@ -267,14 +268,15 @@ def test_incognito(ctx):
     settings.evaluate("(id) => chrome.developerPrivate.updateExtensionConfiguration({ extensionId: id, incognitoAccess: true })", ext_id)
     settings.wait_for_timeout(1500)  # Chrome reloads the extension
     settings.goto(f"chrome-extension://{ext_id}/src/permission.html")
-    result = settings.evaluate("""async (url) => {
+    files = re.findall(r'"((?:src|vendor)/[^"]+)"', Path(EXT, "src/background.js").read_text(encoding="utf-8"))
+    result = settings.evaluate("""async ([url, files]) => {
         const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
         await chrome.storage.local.clear();
         await chrome.storage.local.set({ consent: true });
         const win = await chrome.windows.create({ url, incognito: true });
         const tabId = win.tabs[0].id;
         await wait(2000);
-        await chrome.scripting.executeScript({ target: { tabId }, files: ["vendor/paged.min.js", "src/editor.js"] });
+        await chrome.scripting.executeScript({ target: { tabId }, files });
         const run = async (func) => (await chrome.scripting.executeScript({ target: { tabId }, func }))[0].result;
         let status = "";
         for (let i = 0; i < 60 && !/^\\d+ /.test(status); i++) {
@@ -288,7 +290,7 @@ def test_incognito(ctx):
         const incognito = await run(() => chrome.extension.inIncognitoContext);
         await chrome.windows.remove(win.id);
         return { incognito, status, size, stored: Object.keys(await chrome.storage.local.get(null)) };
-    }""", URL)
+    }""", [URL, files])
     settings.close()
     check(result["incognito"] and re.match(r"\d+ ", result["status"]) is not None and result["size"].startswith("A5"),
           f"incognito: the editor works there: {result}")
@@ -323,6 +325,190 @@ def test_english(p):
         ctx.close()
 
 
+def test_layout(ctx, page):
+    """The first layout: margins, styles of the page and of other servers, folios."""
+    n0 = int(re.match(r"(\d+)", status(page)).group(1))
+    check(n0 >= 3, f"paginated into {n0} pages")
+    folio = """() => [document.documentElement.classList.contains('pm-folio-top'),
+        Math.min(...[...document.querySelectorAll('.pm-pagelabel')].map(l => l.getBoundingClientRect().left))]"""
+    top, left = page.evaluate(folio)
+    check(not top and left >= 0, f"1400 px: folio beside the page, fully visible ({left:.0f} px)")
+    page.set_viewport_size({"width": 1280, "height": 1000})
+    page.wait_for_function("() => document.documentElement.classList.contains('pm-folio-top')", timeout=5000)
+    top, left = page.evaluate(folio)
+    check(top and left >= 0, f"1280 px: folio above the page, fully visible ({left:.0f} px)")
+    lab = page.evaluate("""() => { const l = document.querySelectorAll('.pm-pagelabel')[1];
+        const e = document.createElement('em'); e.textContent = 'eigene Ränder'; l.appendChild(e);
+        const [s, b, r] = ['small', 'b', 'em'].map(t => l.querySelector(t).getBoundingClientRect());
+        e.remove(); return [s.right <= b.left, b.right <= r.left, r.height < 24]; }""")
+    check(lab == [True, True, True], f"1280 px: folio reads 'Seite 2 eigene Ränder' in one line: {lab}")
+    page.set_viewport_size({"width": 1400, "height": 1000})
+    page.wait_for_function("() => !document.documentElement.classList.contains('pm-folio-top')", timeout=5000)
+    m1 = margins(page, 1)
+    check(all(abs(m1[s] - 15) < 0.6 for s in m1), f"default margins 15 mm on page 1: {m1}")
+    nav = page.evaluate("getComputedStyle(document.querySelector('.pm-root nav')).display")
+    check(nav == "none", f"@media print rule applied (nav display: {nav})")
+    h2 = page.evaluate("getComputedStyle(document.querySelector('.pm-root h2')).color")
+    check(h2 == "rgb(0, 128, 0)", f"stylesheet of another server with CORS applied without asking ({h2})")
+    blocked = page.evaluate("getComputedStyle(document.querySelector('.pm-root .blocked-check')).color")
+    check(blocked != "rgb(1, 2, 3)", f"stylesheet of a server without CORS not read without permission ({blocked})")
+    check(page.locator("#perm").is_visible() and page.locator("#perm-hosts").text_content() == "127.0.0.1:8002",
+          f"proof sheet asks for that server only: {page.locator('#perm-hosts').text_content()!r}")
+    allow = page.frame_locator("#perm-frame").get_by_role("button", name="Zugriff erlauben")
+    allow.wait_for(timeout=10000)
+    check(allow.is_visible(), "permission button loads in its extension frame")
+    test_access(ctx, page)
+    h1 = page.evaluate("getComputedStyle(document.querySelector('.pm-root h1')).color")
+    check(h1 == "rgb(26, 61, 109)", f"same-origin stylesheet applied ({h1})")
+    h1s = page.evaluate("(() => { const c = getComputedStyle(document.querySelector('.pm-root h1')); return [c.letterSpacing, c.fontStyle, c.textDecorationLine]; })()")
+    check(h1s == ["1px", "normal", "none"], f"@media evaluated for print at content width: {h1s}")
+    zebra = page.evaluate("getComputedStyle(document.querySelector('.pm-root td')).backgroundColor")
+    check(zebra == "rgb(230, 240, 255)", f"rule matched by two Paged.js rewrites applied ({zebra})")
+    check(page.evaluate("document.body.dataset.scriptRan") == "yes", "page script ran once before")
+    check(page.locator(".pm-root script").count() == 0, "no scripts in the pagination")
+
+
+def test_drag(page):
+    """Drag the top margin of page 2: the text reflows, the proof sheet follows."""
+    before3 = first_text(page, 3)
+    # Drag the top margin of page 2 down by 40 mm.
+    handle = page.locator('.pm-overlay[data-page="2"] .pm-top')
+    handle.scroll_into_view_if_needed()
+    box = handle.bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    for step in range(1, 11):
+        page.mouse.move(x, y + 40 * MM * step / 10)
+    tip = page.locator('.pm-overlay[data-page="2"] .pm-tip').text_content()
+    check(tip == "Oben: 55 mm", f"tooltip while dragging: {tip!r}")
+    page.mouse.up()
+    page.wait_for_function("() => document.querySelector('.pm-overlay[data-page=\"2\"].pm-custom')")
+    wait_rendered(page)
+
+    m2 = margins(page, 2)
+    check(abs(m2["top"] - 55) < 0.6, f"page 2 top margin now 55 mm: {m2['top']:.1f}")
+    check(abs(margins(page, 1)["top"] - 15) < 0.6, "page 1 unchanged")
+    check(abs(margins(page, 3)["top"] - 15) < 0.6, "page 3 keeps the default")
+    after3 = first_text(page, 3)
+    check(after3 != before3, f"text reflowed onto page 3: {before3!r} -> {after3!r}")
+    check(page.locator("#sel-title").text_content().startswith("Seite 2 "), "page 2 selected")
+    check(page.locator("#sel-top").input_value() == "55", "toolbar shows 55 for page 2")
+    page.screenshot(path=f"{OUT}/editor.png")
+
+
+def test_typing(page):
+    """Typed margins apply, and keep 20 mm for the text like dragging does."""
+    # Typing a value for the selected page.
+    page.locator("#sel-left").fill("40")
+    page.locator("#sel-left").dispatch_event("change")
+    page.wait_for_function(
+        """() => { const p = document.querySelectorAll('.pm-root .pagedjs_page')[1];
+                   const a = p.querySelector('.pagedjs_area').getBoundingClientRect();
+                   return Math.abs((a.left - p.getBoundingClientRect().left) * 25.4 / 96 - 40) < 0.6; }""",
+        timeout=60000,
+    )
+    wait_rendered(page)
+    check(True, "left margin typed for page 2 applied")
+
+    # Typed values keep 20 mm for the text, like dragging does.
+    page.locator("#sel-bottom").fill("500")
+    page.locator("#sel-bottom").dispatch_event("change")
+    check(page.locator("#sel-bottom").input_value() == "222", f"typed 500 mm is limited: {page.locator('#sel-bottom').input_value()}")
+    page.wait_for_function("() => [...document.querySelectorAll('.pm-value-bottom')].some(e => e.textContent === '222 mm')", timeout=60000)
+    wait_rendered(page)
+    page.locator("#sel-bottom").fill("15")
+    page.locator("#sel-bottom").dispatch_event("change")
+    page.wait_for_function("() => ![...document.querySelectorAll('.pm-value-bottom')].some(e => e.textContent === '222 mm')", timeout=60000)
+    wait_rendered(page)
+
+
+def test_shift(page):
+    """Shift moves the opposite margin too."""
+    # Shift: the opposite margin follows (right 15 -> 30 mm, left too).
+    drag(page, 2, "right", -15, 0, shift=True, check_tip="Rechts = Links: 30 mm")
+    m2 = margins(page, 2)
+    check(near(m2, right=30, left=30, top=55), f"Shift-drag sets left = right on page 2: {m2}")
+    check(near(margins(page, 3), left=15, right=15), "Shift-drag leaves page 3 alone")
+    drag(page, 2, "bottom", 0, -10)
+    m2 = margins(page, 2)
+    check(near(m2, bottom=25, top=55), f"drag without Shift changes one side only: {m2}")
+
+
+def test_modes(page):
+    """All pages alike and back: own margins rest, then apply again."""
+    # Fixed: one set of margins for all pages, page 2's own margins rest.
+    page.locator("label:has(#mode-fixed)").click()
+    wait_rendered(page)
+    check(near(margins(page, 2), top=15, left=15, right=15, bottom=15), "Fixed: page 2 uses the defaults")
+    check("ruhen" in status(page), f"Fixed: status mentions resting margins: {status(page)!r}")
+    check(not page.locator("#sel-inputs").is_visible(), "Fixed: per-page inputs hidden")
+    page.screenshot(path=f"{OUT}/fixed.png", clip={"x": 0, "y": 0, "width": 1100, "height": 140})
+    drag(page, 3, "top", 0, 10, shift=True)
+    last = int(re.match(r"(\d+)", status(page)).group(1))
+    for n in (1, 2, last):
+        check(near(margins(page, n), top=25, bottom=25, left=15), f"Fixed: drag on page 3 set page {n}")
+    check(page.locator("#def-top").input_value() == "25", "Fixed: defaults updated in the toolbar")
+    page.locator("#def-top").fill("15")
+    page.locator("#def-top").dispatch_event("change")
+    wait_rendered(page)
+    page.locator("#def-bottom").fill("15")
+    page.locator("#def-bottom").dispatch_event("change")
+    wait_rendered(page)
+
+    # Back to Individual: page 2's own margins apply again.
+    page.locator("label:has(#mode-individual)").click()
+    wait_rendered(page)
+    m2 = margins(page, 2)
+    check(near(m2, top=55, left=30, right=30, bottom=25), f"Individual: page 2 restored: {m2}")
+    check(near(margins(page, 1), top=15, bottom=15), "Individual: page 1 back on defaults")
+
+
+def test_coupling(ctx, page):
+    """Coupled sides change together when typing; fonts are Margo's own."""
+    # Coupling: with "links und rechts gleich" a typed left margin sets the right one too.
+    page.locator('.pm-overlay[data-page="2"]').click(position={"x": 200, "y": 300})
+    page.locator("#link-lr").check()
+    page.locator("#sel-left").fill("22")
+    page.locator("#sel-left").dispatch_event("change")
+    page.wait_for_function("""() => { const p = document.querySelectorAll('.pm-root .pagedjs_page')[1];
+        const a = p.querySelector('.pagedjs_area').getBoundingClientRect(), r = p.getBoundingClientRect();
+        return Math.abs((r.right - a.right) * 25.4 / 96 - 22) < 0.6; }""", timeout=60000)
+    wait_rendered(page)
+    check(near(margins(page, 2), left=22, right=22), f"coupled left and right: {margins(page, 2)}")
+    check(page.locator(".chain-lr").first.get_attribute("aria-pressed") == "true", "chain button shows the coupling")
+    page.locator("#link-lr").uncheck()
+    fonts = page.evaluate("() => ['Margo Garamond', 'Margo Plex'].map(f => document.fonts.check(`16px '${f}'`))")
+    check(fonts == [True, True], f"bundled fonts loaded: {fonts}")
+    ext_id = (ctx.service_workers[0].url.split("/")[2])
+    probe = ctx.new_page()  # own tab: the refused fetch logs a console error
+    probe.goto(URL)
+    hidden = probe.evaluate("""async (id) => { try { await fetch(`chrome-extension://${id}/fonts/ebgaramond-normal-latin.woff2`); return false; } catch { return true; } }""", ext_id)
+    probe.close()
+    check(hidden, "web page cannot fetch Margo's font files (not web accessible)")
+
+
+def test_printing(page):
+    """Printing: page count, sizes and position match the pagination."""
+    # Printing: page count and sizes of the PDF match the pagination.
+    n1 = int(re.match(r"(\d+)", status(page)).group(1))
+    pdf = PdfReader(io.BytesIO(page.pdf(prefer_css_page_size=True, print_background=True)))
+    check(len(pdf.pages) == n1, f"PDF has {len(pdf.pages)} pages, editor shows {n1}")
+    w, h = (float(v) / 72 * 25.4 for v in pdf.pages[0].mediabox[2:])
+    check(abs(w - 210) < 1 and abs(h - 297) < 1, f"PDF page size {w:.0f} x {h:.0f} mm")
+    ys = []
+
+    def visitor(text, cm, tm, *_):
+        if text.strip():
+            ys.append(tm[5] * cm[3] + cm[5])
+
+    pdf.pages[1].extract_text(visitor_text=visitor)
+    top_mm = (float(pdf.pages[1].mediabox[3]) - max(ys)) / 72 * 25.4 if ys else 0
+    check(55 < top_mm < 70, f"first line of PDF page 2 starts {top_mm:.1f} mm from the top")
+    check("Navigation" not in pdf.pages[0].extract_text(), "UI and print-hidden nav not printed")
+    check("Seite 1" not in pdf.pages[0].extract_text(), "page labels not printed")
+
+
 def main():
     check_icons()
     with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
@@ -334,158 +520,13 @@ def main():
         page.goto(URL)
         start_editor(ctx, page)
 
-        n0 = int(re.match(r"(\d+)", status(page)).group(1))
-        check(n0 >= 3, f"paginated into {n0} pages")
-        folio = """() => [document.documentElement.classList.contains('pm-folio-top'),
-            Math.min(...[...document.querySelectorAll('.pm-pagelabel')].map(l => l.getBoundingClientRect().left))]"""
-        top, left = page.evaluate(folio)
-        check(not top and left >= 0, f"1400 px: folio beside the page, fully visible ({left:.0f} px)")
-        page.set_viewport_size({"width": 1280, "height": 1000})
-        page.wait_for_function("() => document.documentElement.classList.contains('pm-folio-top')", timeout=5000)
-        top, left = page.evaluate(folio)
-        check(top and left >= 0, f"1280 px: folio above the page, fully visible ({left:.0f} px)")
-        lab = page.evaluate("""() => { const l = document.querySelectorAll('.pm-pagelabel')[1];
-            const e = document.createElement('em'); e.textContent = 'eigene Ränder'; l.appendChild(e);
-            const [s, b, r] = ['small', 'b', 'em'].map(t => l.querySelector(t).getBoundingClientRect());
-            e.remove(); return [s.right <= b.left, b.right <= r.left, r.height < 24]; }""")
-        check(lab == [True, True, True], f"1280 px: folio reads 'Seite 2 eigene Ränder' in one line: {lab}")
-        page.set_viewport_size({"width": 1400, "height": 1000})
-        page.wait_for_function("() => !document.documentElement.classList.contains('pm-folio-top')", timeout=5000)
-        m1 = margins(page, 1)
-        check(all(abs(m1[s] - 15) < 0.6 for s in m1), f"default margins 15 mm on page 1: {m1}")
-        nav = page.evaluate("getComputedStyle(document.querySelector('.pm-root nav')).display")
-        check(nav == "none", f"@media print rule applied (nav display: {nav})")
-        h2 = page.evaluate("getComputedStyle(document.querySelector('.pm-root h2')).color")
-        check(h2 == "rgb(0, 128, 0)", f"stylesheet of another server with CORS applied without asking ({h2})")
-        blocked = page.evaluate("getComputedStyle(document.querySelector('.pm-root .blocked-check')).color")
-        check(blocked != "rgb(1, 2, 3)", f"stylesheet of a server without CORS not read without permission ({blocked})")
-        check(page.locator("#perm").is_visible() and page.locator("#perm-hosts").text_content() == "127.0.0.1:8002",
-              f"proof sheet asks for that server only: {page.locator('#perm-hosts').text_content()!r}")
-        allow = page.frame_locator("#perm-frame").get_by_role("button", name="Zugriff erlauben")
-        allow.wait_for(timeout=10000)
-        check(allow.is_visible(), "permission button loads in its extension frame")
-        test_access(ctx, page)
-        h1 = page.evaluate("getComputedStyle(document.querySelector('.pm-root h1')).color")
-        check(h1 == "rgb(26, 61, 109)", f"same-origin stylesheet applied ({h1})")
-        h1s = page.evaluate("(() => { const c = getComputedStyle(document.querySelector('.pm-root h1')); return [c.letterSpacing, c.fontStyle, c.textDecorationLine]; })()")
-        check(h1s == ["1px", "normal", "none"], f"@media evaluated for print at content width: {h1s}")
-        zebra = page.evaluate("getComputedStyle(document.querySelector('.pm-root td')).backgroundColor")
-        check(zebra == "rgb(230, 240, 255)", f"rule matched by two Paged.js rewrites applied ({zebra})")
-        check(page.evaluate("document.body.dataset.scriptRan") == "yes", "page script ran once before")
-        check(page.locator(".pm-root script").count() == 0, "no scripts in the pagination")
-        before3 = first_text(page, 3)
-
-        # Drag the top margin of page 2 down by 40 mm.
-        handle = page.locator('.pm-overlay[data-page="2"] .pm-top')
-        handle.scroll_into_view_if_needed()
-        box = handle.bounding_box()
-        x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
-        page.mouse.move(x, y)
-        page.mouse.down()
-        for step in range(1, 11):
-            page.mouse.move(x, y + 40 * MM * step / 10)
-        tip = page.locator('.pm-overlay[data-page="2"] .pm-tip').text_content()
-        check(tip == "Oben: 55 mm", f"tooltip while dragging: {tip!r}")
-        page.mouse.up()
-        page.wait_for_function("() => document.querySelector('.pm-overlay[data-page=\"2\"].pm-custom')")
-        wait_rendered(page)
-
-        m2 = margins(page, 2)
-        check(abs(m2["top"] - 55) < 0.6, f"page 2 top margin now 55 mm: {m2['top']:.1f}")
-        check(abs(margins(page, 1)["top"] - 15) < 0.6, "page 1 unchanged")
-        check(abs(margins(page, 3)["top"] - 15) < 0.6, "page 3 keeps the default")
-        after3 = first_text(page, 3)
-        check(after3 != before3, f"text reflowed onto page 3: {before3!r} -> {after3!r}")
-        check(page.locator("#sel-title").text_content().startswith("Seite 2 "), "page 2 selected")
-        check(page.locator("#sel-top").input_value() == "55", "toolbar shows 55 for page 2")
-        page.screenshot(path=f"{OUT}/editor.png")
-
-        # Typing a value for the selected page.
-        page.locator("#sel-left").fill("40")
-        page.locator("#sel-left").dispatch_event("change")
-        page.wait_for_function(
-            """() => { const p = document.querySelectorAll('.pm-root .pagedjs_page')[1];
-                       const a = p.querySelector('.pagedjs_area').getBoundingClientRect();
-                       return Math.abs((a.left - p.getBoundingClientRect().left) * 25.4 / 96 - 40) < 0.6; }""",
-            timeout=60000,
-        )
-        wait_rendered(page)
-        check(True, "left margin typed for page 2 applied")
-
-        # Shift: the opposite margin follows (right 15 -> 30 mm, left too).
-        drag(page, 2, "right", -15, 0, shift=True, check_tip="Rechts = Links: 30 mm")
-        m2 = margins(page, 2)
-        check(near(m2, right=30, left=30, top=55), f"Shift-drag sets left = right on page 2: {m2}")
-        check(near(margins(page, 3), left=15, right=15), "Shift-drag leaves page 3 alone")
-        drag(page, 2, "bottom", 0, -10)
-        m2 = margins(page, 2)
-        check(near(m2, bottom=25, top=55), f"drag without Shift changes one side only: {m2}")
-
-        # Fixed: one set of margins for all pages, page 2's own margins rest.
-        page.locator("label:has(#mode-fixed)").click()
-        wait_rendered(page)
-        check(near(margins(page, 2), top=15, left=15, right=15, bottom=15), "Fixed: page 2 uses the defaults")
-        check("ruhen" in status(page), f"Fixed: status mentions resting margins: {status(page)!r}")
-        check(not page.locator("#sel-inputs").is_visible(), "Fixed: per-page inputs hidden")
-        page.screenshot(path=f"{OUT}/fixed.png", clip={"x": 0, "y": 0, "width": 1100, "height": 140})
-        drag(page, 3, "top", 0, 10, shift=True)
-        last = int(re.match(r"(\d+)", status(page)).group(1))
-        for n in (1, 2, last):
-            check(near(margins(page, n), top=25, bottom=25, left=15), f"Fixed: drag on page 3 set page {n}")
-        check(page.locator("#def-top").input_value() == "25", "Fixed: defaults updated in the toolbar")
-        page.locator("#def-top").fill("15")
-        page.locator("#def-top").dispatch_event("change")
-        wait_rendered(page)
-        page.locator("#def-bottom").fill("15")
-        page.locator("#def-bottom").dispatch_event("change")
-        wait_rendered(page)
-
-        # Back to Individual: page 2's own margins apply again.
-        page.locator("label:has(#mode-individual)").click()
-        wait_rendered(page)
-        m2 = margins(page, 2)
-        check(near(m2, top=55, left=30, right=30, bottom=25), f"Individual: page 2 restored: {m2}")
-        check(near(margins(page, 1), top=15, bottom=15), "Individual: page 1 back on defaults")
-
-        # Coupling: with "links und rechts gleich" a typed left margin sets the right one too.
-        page.locator('.pm-overlay[data-page="2"]').click(position={"x": 200, "y": 300})
-        page.locator("#link-lr").check()
-        page.locator("#sel-left").fill("22")
-        page.locator("#sel-left").dispatch_event("change")
-        page.wait_for_function("""() => { const p = document.querySelectorAll('.pm-root .pagedjs_page')[1];
-            const a = p.querySelector('.pagedjs_area').getBoundingClientRect(), r = p.getBoundingClientRect();
-            return Math.abs((r.right - a.right) * 25.4 / 96 - 22) < 0.6; }""", timeout=60000)
-        wait_rendered(page)
-        check(near(margins(page, 2), left=22, right=22), f"coupled left and right: {margins(page, 2)}")
-        check(page.locator(".chain-lr").first.get_attribute("aria-pressed") == "true", "chain button shows the coupling")
-        page.locator("#link-lr").uncheck()
-        fonts = page.evaluate("() => ['Margo Garamond', 'Margo Plex'].map(f => document.fonts.check(`16px '${f}'`))")
-        check(fonts == [True, True], f"bundled fonts loaded: {fonts}")
-        ext_id = (ctx.service_workers[0].url.split("/")[2])
-        probe = ctx.new_page()  # own tab: the refused fetch logs a console error
-        probe.goto(URL)
-        hidden = probe.evaluate("""async (id) => { try { await fetch(`chrome-extension://${id}/fonts/ebgaramond-normal-latin.woff2`); return false; } catch { return true; } }""", ext_id)
-        probe.close()
-        check(hidden, "web page cannot fetch Margo's font files (not web accessible)")
-
-        # Printing: page count and sizes of the PDF match the pagination.
-        n1 = int(re.match(r"(\d+)", status(page)).group(1))
-        pdf = PdfReader(io.BytesIO(page.pdf(prefer_css_page_size=True, print_background=True)))
-        check(len(pdf.pages) == n1, f"PDF has {len(pdf.pages)} pages, editor shows {n1}")
-        w, h = (float(v) / 72 * 25.4 for v in pdf.pages[0].mediabox[2:])
-        check(abs(w - 210) < 1 and abs(h - 297) < 1, f"PDF page size {w:.0f} x {h:.0f} mm")
-        ys = []
-
-        def visitor(text, cm, tm, *_):
-            if text.strip():
-                ys.append(tm[5] * cm[3] + cm[5])
-
-        pdf.pages[1].extract_text(visitor_text=visitor)
-        top_mm = (float(pdf.pages[1].mediabox[3]) - max(ys)) / 72 * 25.4 if ys else 0
-        check(55 < top_mm < 70, f"first line of PDF page 2 starts {top_mm:.1f} mm from the top")
-        check("Navigation" not in pdf.pages[0].extract_text(), "UI and print-hidden nav not printed")
-        check("Seite 1" not in pdf.pages[0].extract_text(), "page labels not printed")
-
+        test_layout(ctx, page)
+        test_drag(page)
+        test_typing(page)
+        test_shift(page)
+        test_modes(page)
+        test_coupling(ctx, page)
+        test_printing(page)
         test_builder(ctx)
 
         # State survives a reload.

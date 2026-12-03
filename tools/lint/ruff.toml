@@ -1,0 +1,5 @@
+# Python tools and tests: errors, likely bugs, outdated syntax, complexity.
+line-length = 200
+[lint]
+select = ["E", "F", "W", "B", "C90", "UP", "SIM", "RET", "PLC", "PLE", "PLW"]
+ignore = ["E501", "E702", "E731"]

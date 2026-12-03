@@ -29,5 +29,5 @@ docker run --rm --ipc=host \
     (cd /repo/tests/remote && python3 /repo/tests/cors_server.py 8001 &)
     (cd /repo/tests/blocked && python3 -m http.server 8002 >/dev/null 2>&1 &)
     sleep 1
-    python3 /repo/tests/test_editor.py
+    python3 -u /repo/tests/test_editor.py
   '

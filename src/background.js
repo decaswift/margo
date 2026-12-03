@@ -3,16 +3,33 @@
 // other servers the page itself may not read, knows which servers the user
 // may be asked about, and hands the editor its fonts.
 
+// The editor's files in the order they need each other (see core.js).
+const EDITOR_FILES = [
+  "vendor/paged.min.js",
+  "src/editor/core.js",
+  "src/editor/settings.js",
+  "src/editor/fonts.js",
+  "src/editor/look.js",
+  "src/editor/consent.js",
+  "src/editor/paged-patches.js",
+  "src/editor/snapshot.js",
+  "src/editor/styles.js",
+  "src/editor/pagination.js",
+  "src/editor/overlay.js",
+  "src/editor/toolbar.js",
+  "src/editor/main.js",
+];
+
 async function startEditor(tabId) {
   const [{ result: running }] = await chrome.scripting.executeScript({
     target: { tabId },
-    func: () => Boolean(window.__margo),
+    func: () => { // read and set at once: a double click starts one editor
+      const before = Boolean(window.__margo);
+      window.__margo = true;
+      return before;
+    },
   });
-  if (running) return;
-  await chrome.scripting.executeScript({
-    target: { tabId },
-    files: ["vendor/paged.min.js", "src/editor.js"],
-  });
+  if (!running) await chrome.scripting.executeScript({ target: { tabId }, files: EDITOR_FILES });
 }
 
 chrome.action.onClicked.addListener((tab) => {

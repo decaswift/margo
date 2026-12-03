@@ -1,7 +1,7 @@
 """Store images as HTML pages, rendered by render.py. Usage: compose.py <raw dir> <html dir>.
 
 Five screenshots (1280x800) and the small promo tile (440x280) per language,
-chosen on 03.12.2026 (README, "Store-Bilder"):
+chosen on 03.12.2026 (ENTWICKLUNG.md, "Store-Bilder"):
   1 fan:  three print pages with their margins
   2 lens: the tip while dragging
   3 duotone with a colour lens: the proof sheet

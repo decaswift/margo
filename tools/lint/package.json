@@ -1,0 +1,15 @@
+{
+  "name": "margo-lint",
+  "private": true,
+  "description": "Versions of the analysis tools, used by tools/check.sh",
+  "type": "module",
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@types/chrome": "0.1.24",
+    "eslint": "9.39.5",
+    "eslint-plugin-sonarjs": "3.0.7",
+    "globals": "16.5.0",
+    "ts-api-utils": "2.1.0",
+    "typescript": "5.9.3"
+  }
+}
