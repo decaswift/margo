@@ -1,22 +1,22 @@
-# Eintrag im Chrome Web Store
+# Chrome Web Store listing
 
-Alles, was das [Developer Dashboard](https://chrome.google.com/webstore/devconsole) abfragt, zum Kopieren. Grundlage: die Seiten [Listing](https://developer.chrome.com/docs/webstore/cws-dashboard-listing), [Privacy](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy) und die [FAQ zu Nutzerdaten](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), gelesen am 03.12.2026. Ändert sich Varimargo, ändert sich diese Datei mit.
+Everything the [Developer Dashboard](https://chrome.google.com/webstore/devconsole) asks for, ready to copy. Based on the pages [Listing](https://developer.chrome.com/docs/webstore/cws-dashboard-listing), [Privacy](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy) and the [user data FAQ](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), read on 2026-12-03. When Varimargo changes, this file changes with it.
 
-Name und Kurzbeschreibung kommen aus dem Paket (`extName`, `extDescription` in `_locales/`), nicht aus dem Dashboard.
+Name and short description come from the package (`extName`, `extDescription` in `_locales/`), not from the dashboard.
 
 ## Store listing
 
-| Feld | Wert |
+| Field | Value |
 |---|---|
-| Category | die Kategorie für Werkzeuge (`Tools`, wenn es sie so gibt) |
-| Language | English; Deutsch als zweite Sprache oben im Auswahlfeld |
-| Screenshots | `store/images/en/screenshot-1.jpg` bis `-5.jpg`, für Deutsch die aus `store/images/de/` |
-| Small promo tile | `store/images/en/promo-tile.jpg` (lässt sich nicht übersetzen, deshalb die englische) |
-| Homepage URL | `https://github.com/decaswift/varimargo` |
+| Category | the category for tools (`Tools`, if it is called that) |
+| Language | English; German as the second language, in the selector at the top |
+| Screenshots | `store/images/en/screenshot-1.jpg` bis `-5.jpg`, for German those in `store/images/de/` |
+| Small promo tile | `store/images/en/promo-tile.jpg` (cannot be translated, therefore the English one) |
+| Homepage URL | `https://varimargo.com` |
 | Support URL | `https://github.com/decaswift/varimargo/issues` |
-| Mature content | nein |
+| Mature content | no |
 
-### Beschreibung, English
+### Description, English
 
 ```text
 Varimargo lets you drag the print margins of every page separately.
@@ -44,7 +44,7 @@ Everything happens in your browser. Varimargo has no account, no analytics and n
 Varimargo is open source (GPL-3.0): https://github.com/decaswift/varimargo
 ```
 
-### Beschreibung, Deutsch
+### Description, German
 
 ```text
 Mit Varimargo ziehst du die Druckränder jeder Seite einzeln.
@@ -89,20 +89,20 @@ Varimargo lets the user set the print margins of each page of a web page separat
 | storage | `Keeps the user's margin settings on the device, so that they are there again the next time the same page is printed.` |
 | Host permission (optional, `<all_urls>`) | `Not granted at installation. Some pages keep their stylesheets on another server that does not allow them to be read. Without them the printout lacks colours and fonts. Varimargo then names that server and asks for access to it alone, after a click by the user. The pattern is broad only because any server can be the one; Varimargo never requests all websites. It reads text/css responses only, without cookies.` |
 
-**Remote code:** „No, I am not using remote code“. Paged.js und die Schriften liegen im Paket.
+**Remote code:** “No, I am not using remote code”. Paged.js and the fonts are part of the package.
 
-**Data usage:** Google zählt auch, was nur auf dem Gerät verarbeitet oder gespeichert wird. Anzukreuzen sind deshalb die Arten für **Inhalte von Websites** (Varimargo liest die Seite, um sie zu setzen) und für den **Webverlauf** (die Adresse der Seite ist der Schlüssel der gespeicherten Ränder). Die genauen Bezeichnungen stehen nur im Dashboard. Die drei Zusicherungen darunter (kein Verkauf, keine fremden Zwecke, keine Kreditwürdigkeit) treffen zu.
+**Data usage:** Google also counts what is only processed or stored on the device. Tick the types for **website content** (Varimargo reads the page to lay it out) and for **web history** (the page's address is the key of the stored margins). The exact labels appear only in the dashboard. The three certifications below (no sale, no unrelated purposes, no creditworthiness) are true.
 
-**Privacy policy URL:** `https://varimargo.com/privacy.html` (erst eintragen, wenn GitHub Pages eingeschaltet ist und die Seite lädt)
+**Privacy policy URL:** `https://varimargo.com/privacy.html`
 
-## Konto und Händlerangaben
+## Account and trader details
 
-- Einmalige Anmeldegebühr und Bestätigung in zwei Schritten für das Google-Konto.
-- Trader oder Non-Trader muss jeder selbst angeben. Ein Trader nennt Name, Anschrift und eine **Telefonnummer**; alles steht öffentlich unten im Eintrag, die Nummer wird per SMS bestätigt. Vorher festlegen, welche Nummer der Firma das sein soll.
+- One-time registration fee and two-step verification for the Google account.
+- Everyone has to declare themselves trader or non-trader. A trader gives name, address and a **phone number**; all of it is public at the bottom of the listing, and the number is confirmed by text message. Decide beforehand which of the company's numbers that should be.
 
-## Vor jedem Hochladen
+## Before every upload
 
-1. `tests/run.sh` endet mit `all passed`.
-2. `tools/package.py --set-version <höher>`, dann `dist/varimargo-<version>.zip` hochladen.
-3. Hat sich die Oberfläche geändert: `store/build.sh`, neue Bilder hochladen.
-4. Hat sich geändert, was Varimargo liest, speichert oder lädt: diese Datei und beide Datenschutzseiten anpassen.
+1. `tests/run.sh` ends with `all passed`.
+2. `tools/package.py --set-version <higher>`, then upload `dist/varimargo-<version>.zip`.
+3. If the interface has changed: `store/build.sh`, upload the new images.
+4. If what Varimargo reads, stores or loads has changed: update this file and both privacy pages.

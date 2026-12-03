@@ -1,21 +1,19 @@
+<p><a href="README.de.md"><img src="docs/flags/de.svg" width="20" alt=""> This page in German / Diese Seite auf Deutsch</a></p>
+
 # Varimargo
 
-**Druckränder je Seite, direkt in Chrome.** Varimargo setzt eine Webseite in Druckseiten. Du ziehst die Ränder jeder Seite einzeln mit der Maus, der Text fließt mit, und gedruckt wird wie gewohnt, auf Papier oder als PDF.
+**Print margins per page, right in Chrome.** Varimargo lays a web page out as print pages. You drag the margins of every page separately with the mouse, the text flows along, and you print as usual, on paper or as a PDF.
 
-*Print margins per page, right in Chrome. Drag the margins of every printed page separately; the text flows along.*
+![Three print pages with different margins](store/images/en/screenshot-1.jpg)
 
-![Drei Druckseiten mit verschiedenen Rändern](store/images/de/screenshot-1.jpg)
+- **Manual:** [read it here](manual/en/README.md) or as a [PDF](docs/varimargo-manual.pdf)
+- **Privacy:** [privacy policy](https://varimargo.com/privacy.html)
+- **Questions and bugs:** [issues](https://github.com/decaswift/varimargo/issues)
 
-| | Deutsch | English |
-|---|---|---|
-| Handbuch | [lesen](manual/de/README.md) · [PDF](docs/varimargo-handbuch.pdf) | [read](manual/en/README.md) · [PDF](docs/varimargo-manual.pdf) |
-| Datenschutz | [Datenschutzerklärung](https://varimargo.com/datenschutz.html) | [Privacy policy](https://varimargo.com/privacy.html) |
-| Fragen und Fehler | [Issues](https://github.com/decaswift/varimargo/issues) | [Issues](https://github.com/decaswift/varimargo/issues) |
+## For developers
 
-## Für Entwickler
+Structure, tests and tools are described in [DEVELOPMENT.md](DEVELOPMENT.md).
 
-Aufbau, Tests und Werkzeuge stehen in [ENTWICKLUNG.md](ENTWICKLUNG.md).
+## License
 
-## Lizenz
-
-Copyright (C) 2026 DecaSwift UG (haftungsbeschränkt). Varimargo steht unter der GNU General Public License, Version 3 (SPDX: `GPL-3.0-only`, Text in [LICENSE](LICENSE)). Mitgeliefert und unter eigener Lizenz: Paged.js 0.4.3 (MIT, `vendor/PAGEDJS-LICENSE.md`, Quelltext im npm-Paket `pagedjs`), EB Garamond und IBM Plex Sans (SIL Open Font License, `fonts/OFL-*.txt`).
+Copyright (C) 2026 DecaSwift UG (haftungsbeschränkt). Varimargo is licensed under the GNU General Public License, version 3 (SPDX: `GPL-3.0-only`, text in [LICENSE](LICENSE)). Included under their own licenses: Paged.js 0.4.3 (MIT, `vendor/PAGEDJS-LICENSE.md`, source in the npm package `pagedjs`), EB Garamond and IBM Plex Sans (SIL Open Font License, `fonts/OFL-*.txt`).

@@ -528,7 +528,7 @@ def test_modes(page):
 
 def test_coupling(ctx, page):
     """Coupled sides change together when typing; fonts are Varimargo's own."""
-    # Coupling: with "links und rechts gleich" a typed left margin sets the right one too.
+    # Coupling: with left and right coupled, a typed left margin sets the right one too.
     page.locator('.pm-overlay[data-page="2"]').click(position={"x": 200, "y": 300})
     page.locator("#link-lr").check()
     page.locator("#sel-left").fill("22")
