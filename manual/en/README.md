@@ -61,11 +61,11 @@ In the bar at the top you switch between **Each page separately** and **All page
 
 ## Leave out pages
 
-Click the round button with the struck-through sheet beside a page. The page folds up and will not be printed.
+Click the round button with the struck-through sheet beside a page. Only this page is then missing in print.
 
 ![Page 2 is folded up and will not be printed](../images/en/skip.jpg)
 
-**Print after all** unfolds it again. The text on the other pages stays where it is.
+**Print after all** or a click on the page number brings it back.
 
 > [!NOTE]
 > Like margins, this belongs to the page number. If the text moves after a change, check the titles on the folded pages.

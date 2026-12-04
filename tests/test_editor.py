@@ -628,6 +628,11 @@ def test_skip(ctx, page):
         if page.locator(button.format(n)).count():
             page.locator(button.format(n)).click()
     check(page.locator("#print").is_disabled(), "no page left: nothing to print")
+    page.locator('.pm-skipped .pm-pagelabel[data-page="1"] b').click()
+    page.wait_for_timeout(400)
+    check(height(1) > 1000 and page.locator(".pm-skipped").count() == count - 1, "a click on the struck number prints the page again")
+    page.locator('.pm-pagelabel[data-page="1"] b').click(force=True)
+    check(height(1) > 1000, "a click on a normal number does nothing")
     while page.locator(".pm-strip button").count():
         page.locator(".pm-strip button").first.click()
     page.wait_for_timeout(400)

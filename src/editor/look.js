@@ -73,6 +73,8 @@
   background: ${ACCENT}; transform: translate(-50%, -50%) rotate(-34deg) scaleX(0); transition: transform .25s cubic-bezier(.2,.8,.2,1); }
 .pm-pagelabel:has(.pm-skip:hover) b::after { transform: translate(-50%, -50%) rotate(-34deg); opacity: .4; }
 .pm-skipped .pm-pagelabel b::after { transform: translate(-50%, -50%) rotate(-34deg); }
+.pm-skipped .pm-pagelabel b { pointer-events: auto; cursor: pointer; }
+.pm-skipped:has(.pm-pagelabel b:hover, .pm-strip:hover) .pm-pagelabel b::after { opacity: .35; }
 .pm-skipped .pm-pagelabel.pm-selected b { color: var(--varimargo-folio); font-weight: 400; }
 @media screen {
   .pm-root { overflow-y: clip; } /* what is folded away at the end must not scroll */

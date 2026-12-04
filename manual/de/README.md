@@ -61,11 +61,11 @@ Oben in der Leiste schaltest du zwischen **Jede Seite einzeln** und **Alle Seite
 
 ## Seiten weglassen
 
-Klicke neben einer Seite auf den runden Knopf mit dem durchgestrichenen Blatt. Die Seite klappt zusammen und wird nicht gedruckt.
+Klicke neben einer Seite auf den runden Knopf mit dem durchgestrichenen Blatt. Nur diese Seite fehlt dann im Druck.
 
 ![Seite 2 ist zusammengeklappt und wird nicht gedruckt](../images/de/skip.jpg)
 
-**Doch drucken** klappt sie wieder auf. Der Text der anderen Seiten bleibt, wo er ist.
+**Doch drucken** oder ein Klick auf die Seitenzahl holt sie zurück.
 
 > [!NOTE]
 > Wie Ränder gehört das zur Seitenzahl. Verschiebt sich der Text nach einer Änderung, prüfe die Titel auf den zugeklappten Seiten.

@@ -65,6 +65,10 @@
     const { host, shadow, button } = control(skipped ? "pm-strip" : "pm-skip", html, () => toggle(page, n));
     if (skipped) shadow.querySelector("b").textContent = title;
     (skipped ? page : label).append(host);
+    // The struck number brings the page back too: for the mouse, the keyboard has the strip.
+    const number = label.querySelector("b");
+    number.onclick = skipped ? () => toggle(page, n) : null;
+    number.title = skipped ? msg("printAfterAll") : "";
     return button;
   }
 
