@@ -53,7 +53,7 @@ def wait_rendered(page):
         """() => {
             const host = document.querySelector('[data-varimargo-ui=toolbar]');
             const s = host?.shadowRoot.getElementById('status')?.textContent ?? '';
-            return /^\\d+ (Seiten?|pages?)($|[,;])/.test(s);
+            return /^\\d+ ((von|of) \\d+ )?(Seiten?|pages?)($|[,;])/.test(s);
         }""",
         timeout=60000,
     )
@@ -571,6 +571,74 @@ def test_printing(page):
     check("Seite 1" not in pdf.pages[0].extract_text(), "page labels not printed")
 
 
+def test_scrolled(page):
+    """A new layout gives the same pages however far the user has scrolled."""
+    def lengths():
+        return page.evaluate("[...document.querySelectorAll('.pm-root .pagedjs_page_content')].map((c) => c.innerText.length)")
+
+    before = lengths()
+    page.evaluate("scrollTo(0, document.documentElement.scrollHeight)")
+    for _ in range(2):  # on and off: any change that lays out the pages again
+        page.locator("label:has(#print-fixed)").click()
+        wait_rendered(page)
+    check(lengths() == before, f"layout while scrolled to the end: same {len(before)} pages")
+    page.evaluate("scrollTo(0, 0)")
+
+
+def pdf_texts(page):
+    pdf = PdfReader(io.BytesIO(page.pdf(prefer_css_page_size=True, print_background=True)))
+    return [p.extract_text() for p in pdf.pages]
+
+
+def test_skip(ctx, page):
+    """Leaving pages out of the print, and printing them after all."""
+    count = int(re.match(r"(\d+)", status(page)).group(1))
+    before = pdf_texts(page)
+    button = '.pm-pagelabel[data-page="{}"] .pm-skip button'
+    strip = ".pm-root .pagedjs_page:nth-of-type({}) .pm-strip button"
+
+    def height(n):
+        return page.evaluate("(n) => document.querySelectorAll('.pm-root .pagedjs_page')[n - 1].offsetHeight", n)
+
+    heading = page.evaluate("""() => { const c = document.querySelectorAll('.pm-root .pagedjs_page')[1].querySelector('.pagedjs_page_content');
+        return (c.querySelector('h1, h2, h3, h4, h5, h6')?.innerText || c.innerText).trim().replace(/\\s+/g, ' ').slice(0, 30); }""")
+    page.locator(button.format(2)).click()
+    page.wait_for_timeout(500)
+    page.screenshot(path=f"{OUT}/skip.png")
+    check(status(page).startswith(f"{count - 1} von {count} Seiten"), f"left out: {status(page)!r}")
+    check(height(2) < 100 < height(3), f"page 2 is folded: {height(2)} px high")
+    text = page.locator(strip.format(2)).inner_text()
+    check(text.startswith(heading) and "Doch drucken" in text, f"the strip names the page: {text!r}")
+    check(page.evaluate("document.documentElement.scrollHeight - document.querySelector('.pm-root').getBoundingClientRect().bottom - scrollY < 2"),
+          "nothing to scroll below the pages")
+    check(pdf_texts(page) == before[:1] + before[2:], "PDF: page 2 is missing, the others are unchanged")
+
+    # The last page: no empty sheet stays behind. A new layout keeps both out.
+    page.locator(button.format(count)).click()
+    check(pdf_texts(page) == before[:1] + before[2:-1], "PDF: the last page is missing too, without an empty sheet")
+    page.locator("label:has(#landscape)").click()
+    wait_rendered(page)
+    page.locator("label:has(#landscape)").click()
+    wait_rendered(page)
+    check(page.locator(".pm-skipped").count() == 2 and pdf_texts(page) == before[:1] + before[2:-1], "a new layout keeps them out")
+    stored = worker(ctx).evaluate("async () => Object.values(await chrome.storage.local.get()).find((v) => v.skipped)?.skipped")
+    check(stored == [2, count], f"stored: {stored}")
+
+    for n in range(1, count + 1):
+        if page.locator(button.format(n)).count():
+            page.locator(button.format(n)).click()
+    check(page.locator("#print").is_disabled(), "no page left: nothing to print")
+    page.locator('.pm-skipped .pm-pagelabel[data-page="1"] b').click()
+    page.wait_for_timeout(400)
+    check(height(1) > 1000 and page.locator(".pm-skipped").count() == count - 1, "a click on the struck number prints the page again")
+    page.locator('.pm-pagelabel[data-page="1"] b').click(force=True)
+    check(height(1) > 1000, "a click on a normal number does nothing")
+    while page.locator(".pm-strip button").count():
+        page.locator(".pm-strip button").first.click()
+    page.wait_for_timeout(400)
+    check(page.locator("#print").is_enabled() and pdf_texts(page) == before, f"all printed again: {status(page)!r}")
+
+
 def main():
     check_icons()
     with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
@@ -589,6 +657,8 @@ def main():
         test_modes(page)
         test_coupling(ctx, page)
         test_printing(page)
+        test_scrolled(page)
+        test_skip(ctx, page)
         test_builder(ctx)
         test_edge(ctx)
 

@@ -96,7 +96,7 @@
 
 // Pictures: the window reaches into the margin, details stay small.
 #let picture(name, caption) = {
-  let width = (overview: 100% + outer - 20mm, drag: 100%, sheet: 60mm, access: 60mm).at(name)
+  let width = (overview: 100% + outer - 20mm, drag: 100%, skip: 100%, sheet: 60mm, access: 60mm).at(name)
   let img = box(radius: 2.5pt, clip: true, stroke: 0.5pt + hair, image("images/" + lang + "/" + name + ".jpg", width: 100%))
   let words = text(font: small, size: 9.6pt, style: "italic", fill: muted, hyphenate: false, ligatures: false, caption)
   set par(justify: false)

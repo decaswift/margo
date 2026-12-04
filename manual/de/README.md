@@ -19,7 +19,7 @@ Solange Varimargo noch nicht im Chrome Web Store steht, lädst du es von Hand:
 ## Deine erste Seite
 
 1. Öffne die Webseite, die du drucken willst.
-2. Klicke auf das Varimargo-Symbol. Beim ersten Mal fragt Varimargo, ob es die Seite lesen und deine Ränder speichern darf.
+2. Klicke auf das Varimargo-Symbol. Beim ersten Mal fragt Varimargo, ob es die Seite lesen und deine Einstellungen speichern darf.
 3. Ziehe eine gestrichelte Linie. Beim Loslassen fließt der Text neu.
 4. Klicke auf **Drucken …** und drucke wie gewohnt, auf Papier oder als PDF.
 
@@ -57,11 +57,22 @@ Mit **Oben und unten gleich** oder **Links und rechts gleich** ändern sich zwei
 
 ### Ein Rand für alle Seiten
 
-Oben in der Leiste schaltest du zwischen **Jede Seite einzeln** und **Alle Seiten gleich** um. Deine einzelnen Ränder gehen dabei nicht verloren. Sie ruhen, bis du zurückschaltest.
+Oben in der Leiste schaltest du zwischen **Jede Seite einzeln** und **Alle Seiten gleich** um. Deine einzelnen Ränder ruhen, bis du zurückschaltest.
+
+## Seiten weglassen
+
+Klicke neben einer Seite auf den runden Knopf mit dem durchgestrichenen Blatt. Nur diese Seite fehlt dann im Druck.
+
+![Seite 2 ist zusammengeklappt und wird nicht gedruckt](../images/de/skip.jpg)
+
+**Doch drucken** oder ein Klick auf die Seitenzahl holt sie zurück.
+
+> [!NOTE]
+> Wie Ränder gehört das zur Seitenzahl. Verschiebt sich der Text nach einer Änderung, prüfe die Titel auf den zugeklappten Seiten.
 
 ## Papier und Druck
 
-Unten im Prüfbogen wählst du das Format (A3, A4, A5, Letter, Legal) und das Querformat.
+Unten im Prüfbogen wählst du Format (A3, A4, A5, Letter, Legal) und Querformat.
 
 Stelle im Druckdialog von Chrome ein:
 
@@ -74,7 +85,7 @@ Stelle im Druckdialog von Chrome ein:
 > [!IMPORTANT]
 > Mit anderen Werten verschieben sich die Seiten.
 
-Knöpfe, die auf der Webseite immer sichtbar bleiben, etwa für Cookies oder Chat, druckt Varimargo nicht mit. Mit **Fixierte Knöpfe der Website mitdrucken** stehen sie auf jeder Seite.
+Feste Knöpfe der Webseite, etwa für Cookies, druckt Varimargo nicht mit. Mit **Fixierte Knöpfe der Website mitdrucken** stehen sie auf jeder Seite.
 
 ## Tasten und Maus
 
@@ -100,6 +111,6 @@ Knöpfe, die auf der Webseite immer sichtbar bleiben, etwa für Cookies oder Cha
 
 ## Deine Daten
 
-Alles geschieht in deinem Browser. Varimargo speichert nur deine Ränder, zusammen mit der Adresse der Seite. In Inkognito-Fenstern speichert es nichts und bietet auch keinen Zugriff auf andere Server an.
+Alles geschieht in deinem Browser. Varimargo speichert nur deine Einstellungen, zusammen mit der Adresse der Seite. In Inkognito-Fenstern speichert es nichts und bietet auch keinen Zugriff auf andere Server an.
 
 **Alles löschen, was Varimargo gespeichert hat** unten im Prüfbogen entfernt sämtliche Einstellungen. Ein zweiter Klick bestätigt. Einzelheiten stehen in der [Datenschutzerklärung](https://varimargo.com/privacy.de.html).

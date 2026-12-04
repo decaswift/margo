@@ -19,7 +19,7 @@ Until Varimargo is in the Chrome Web Store, load it by hand:
 ## Your first page
 
 1. Open the web page you want to print.
-2. Click the Varimargo icon. The first time, Varimargo asks whether it may read the page and store your margins.
+2. Click the Varimargo icon. The first time, Varimargo asks whether it may read the page and store your settings.
 3. Drag a dashed line. When you let go, the text reflows.
 4. Click **Print …** and print as usual, on paper or as a PDF.
 
@@ -58,6 +58,17 @@ With **Top and bottom equal** or **Left and right equal**, two margins change to
 ### One set of margins for all pages
 
 In the bar at the top you switch between **Each page separately** and **All pages alike**. Your separate margins are not lost. They rest until you switch back.
+
+## Leave out pages
+
+Click the round button with the struck-through sheet beside a page. Only this page is then missing in print.
+
+![Page 2 is folded up and will not be printed](../images/en/skip.jpg)
+
+**Print after all** or a click on the page number brings it back.
+
+> [!NOTE]
+> Like margins, this belongs to the page number. If the text moves after a change, check the titles on the folded pages.
 
 ## Paper and printing
 
@@ -100,6 +111,6 @@ Varimargo leaves out buttons that stay in sight on the web page, such as those f
 
 ## Your data
 
-Everything happens in your browser. Varimargo stores only your margins, together with the page's address. In incognito windows it stores nothing and does not offer access to other servers either.
+Everything happens in your browser. Varimargo stores only your settings, together with the page's address. In incognito windows it stores nothing and does not offer access to other servers either.
 
 **Delete everything Varimargo has stored** at the bottom of the proof sheet removes all settings. A second click confirms. Details are in the [privacy policy](https://varimargo.com/privacy.html).

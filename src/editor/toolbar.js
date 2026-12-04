@@ -28,10 +28,15 @@
   }
   const height = () => /** @type {HTMLElement} */ (shadow.querySelector(".bar")).offsetHeight;
 
-  /** "6 pages, 2 with own margins" */
+  /** How many pages go to the printer. */
+  const printCount = (pageCount) => pageCount - state.skipped.filter((n) => n <= pageCount).length;
+
+  /** "6 pages, 2 with own margins" or "5 of 6 pages" */
   function summary(pageCount) {
     const plural = (one, many, n) => (n === 1 ? msg(one) : msg(many, n));
-    const pages = plural("statusPagesOne", "statusPages", pageCount);
+    const printed = printCount(pageCount);
+    const pages = printed === pageCount
+      ? plural("statusPagesOne", "statusPages", pageCount) : msg("statusPrinted", printed, pageCount);
     const own = Array.from({ length: pageCount }, (_, i) => i + 1).filter(settings.differs).length;
     if (!own) return pages;
     return pages + (settings.individual()
@@ -68,6 +73,7 @@
       $("sel-title").innerHTML = msg("titleAll", view.pageCount || "…");
       tag.textContent = msg("oneMarginAll");
     }
+    if (settings.isSkipped(view.selected)) tag.textContent = msg("notPrinted");
     $("sel-reset").disabled = !own;
   }
 
@@ -91,6 +97,7 @@
     $("size").value = state.size;
     $("landscape").checked = state.landscape;
     $("print-fixed").checked = state.printFixed;
+    $("print").disabled = view.pageCount > 0 && printCount(view.pageCount) === 0;
     $("paper").textContent = `${state.size} ${msg(state.landscape ? "landscapeShort" : "portrait")}`;
   }
 

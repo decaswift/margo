@@ -152,6 +152,7 @@
     place(overlay, settings.marginsOf(n));
     overlay.addEventListener("pointerdown", () => select(n));
     page.append(folio(n), overlay);
+    varimargo.skip.draw(page, n);
     markSelected();
   }
 

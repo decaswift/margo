@@ -186,7 +186,7 @@
     "message": "Bevor es losgeht"
   },
   "consentText": {
-    "message": "Varimargo liest den Inhalt dieser Seite, um sie in Druckseiten zu setzen. Damit deine Ränder beim nächsten Mal wieder da sind, speichert es sie zusammen mit der Adresse der Seite. Beides bleibt in deinem Browser."
+    "message": "Varimargo liest den Inhalt dieser Seite, um sie in Druckseiten zu setzen. Damit deine Einstellungen beim nächsten Mal wieder da sind, speichert es sie zusammen mit der Adresse der Seite. Beides bleibt in deinem Browser."
   },
   "consentAccept": {
     "message": "Einverstanden"
@@ -208,5 +208,17 @@
   },
   "forgetDone": {
     "message": "Alles gelöscht"
+  },
+  "skipPage": {
+    "message": "Seite $1 nicht drucken"
+  },
+  "notPrinted": {
+    "message": "wird nicht gedruckt"
+  },
+  "printAfterAll": {
+    "message": "Doch drucken"
+  },
+  "statusPrinted": {
+    "message": "$1 von $2 Seiten"
   }
 }

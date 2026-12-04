@@ -32,7 +32,8 @@
   .pm-root .pagedjs_pages { display: flex; flex-direction: column; align-items: center; gap: 48px; }
   .pm-root .pagedjs_page { background: #fff; position: relative; flex: none;
     box-shadow: 0 1px 2px rgba(0,0,0,.15), 0 18px 40px -18px rgba(0,0,0,.45); }
-  .pm-root.pm-rendering { position: absolute; top: 0; left: 0; right: 0; visibility: hidden; pointer-events: none; }
+  /* fixed: Paged.js measures against the window, so the result must not depend on how far the user has scrolled */
+  .pm-root.pm-rendering { position: fixed; top: 0; left: 0; right: 0; visibility: hidden; pointer-events: none; }
 }
 .pm-root .pagedjs_area { position: relative; }
 .pm-overlay { position: absolute; inset: 0; z-index: 2147483000; overflow: hidden; cursor: pointer; }
@@ -65,18 +66,38 @@
 .pm-pagelabel.pm-selected b { color: var(--varimargo-accent-text); font-weight: 500; }
 .pm-pagelabel small { font: 600 10px/1 ${SANS}; letter-spacing: .16em; text-transform: uppercase; color: var(--varimargo-muted); margin-top: 10px; }
 .pm-pagelabel em { font: italic 500 15px/1.15 ${SERIF}; color: var(--varimargo-accent-text); margin-top: 7px; max-width: 76px; }
+.pm-pagelabel .pm-skip { margin-top: 14px; pointer-events: auto; }
+/* a page left out: folded to a strip, its number struck through (a faint line announces it) */
+.pm-pagelabel b { position: relative; }
+.pm-pagelabel b::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(130%, .9em); height: max(.055em, 2px); border-radius: 2px;
+  background: ${ACCENT}; transform: translate(-50%, -50%) rotate(-34deg) scaleX(0); transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+.pm-pagelabel:has(.pm-skip:hover) b::after { transform: translate(-50%, -50%) rotate(-34deg); opacity: .4; }
+.pm-skipped .pm-pagelabel b::after { transform: translate(-50%, -50%) rotate(-34deg); }
+.pm-skipped .pm-pagelabel b { pointer-events: auto; cursor: pointer; }
+.pm-skipped:has(.pm-pagelabel b:hover, .pm-strip:hover) .pm-pagelabel b::after { opacity: .35; }
+.pm-skipped .pm-pagelabel.pm-selected b { color: var(--varimargo-folio); font-weight: 400; }
+@media screen {
+  .pm-root { overflow-y: clip; } /* what is folded away at the end must not scroll */
+  .pm-root .pagedjs_page.pm-skipped { height: 72px; box-shadow: 0 2px 0 #f4f2f6, 0 3px 0 #c6c2cc, 0 5px 0 #f4f2f6, 0 6px 0 #c6c2cc, 0 16px 24px -12px rgba(0,0,0,.45); }
+  .pm-skipped > .pagedjs_sheet { clip-path: inset(50%); } /* keeps its size: Paged.js watches it */
+  .pm-skipped .pm-overlay, .pm-skipped .pm-pagelabel small, .pm-skipped .pm-pagelabel em { display: none; }
+  .pm-skipped .pm-pagelabel { top: 13px; }
+  .pm-skipped .pm-pagelabel b { font-size: 54px; }
+}
+.pm-strip { position: absolute; inset: 0; z-index: 2147483000; }
 @media screen {
   /* no room beside the page (placeFolios): the folio sits above it */
   .pm-folio-top .pm-root .pagedjs_pages { gap: 64px; }
-  .pm-folio-top .pm-pagelabel { top: auto; right: auto; left: 0; bottom: calc(100% + 8px); flex-direction: row; align-items: baseline; gap: 8px; }
+  .pm-folio-top .pm-pagelabel { top: auto; right: 0; left: 0; bottom: calc(100% + 8px); flex-direction: row; align-items: baseline; gap: 8px; }
   .pm-folio-top .pm-pagelabel small { margin-top: 0; order: -1; }
   .pm-folio-top .pm-pagelabel b { font-size: 24px; }
   .pm-folio-top .pm-pagelabel em { margin-top: 0; max-width: none; white-space: nowrap; }
+  .pm-folio-top .pm-pagelabel .pm-skip { margin: 0 0 0 auto; align-self: center; }
 }
 .pm-tip { display: none; position: absolute; padding: 6px 10px; border-radius: 6px; background: #1d1b20; color: #fff;
   font: 500 12px/1 ${SANS}; font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
 /* .pm-rendering: a layout still being made, next to the finished one */
-@media print { [${UI_ATTR}], .pm-overlay, .pm-pagelabel, .pm-rendering { display: none !important; } }
+@media print { [${UI_ATTR}], .pm-overlay, .pm-pagelabel, .pm-strip, .pm-skipped, .pm-rendering { display: none !important; } }
 `;
 
   const LOGO = `<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
@@ -131,6 +152,7 @@
   .primary { border: 0; background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: 14px; padding: 12px 22px; border-radius: 999px;
     box-shadow: 0 8px 18px -8px rgba(228,0,124,.75); white-space: nowrap; }
   .primary:hover { filter: brightness(1.06); }
+  .primary:disabled { background: var(--line); color: var(--muted); box-shadow: none; filter: none; cursor: default; }
   .ghost { border: 0; background: transparent; color: var(--muted); font-weight: 500; padding: 8px 6px; }
   .ghost:hover { color: var(--ink); }
 
@@ -256,5 +278,36 @@
 </dialog>`;
 
 
-  varimargo.look = { EDITOR_CSS, TOOLBAR_HTML, CONSENT_HTML };
+  /** The round button beside a page (skip.js): a sheet with a magenta line. */
+  const skipHtml = (title) => `
+<style>
+  :host { all: initial; }
+  button { display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+    background: #fbfafc; color: #1d1b20; box-shadow: 0 1px 2px rgba(0,0,0,.16); transition: background .15s, color .15s; }
+  button:hover { background: #1d1b20; color: #fff; }
+  :focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 2px; }
+  @media (prefers-color-scheme: dark) { button { background: #38353e; color: #eeedf1; } button:hover { background: #eeedf1; color: #1d1b20; } }
+</style>
+<button type="button" title="${title}" aria-label="${title}">
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M6 3h8l4 4v14H6zM14 3v4h4"/><path stroke="${ACCENT}" stroke-width="2.6" d="M2.5 18.5l19-12"/></svg></button>`;
+
+  /** The strip a page left out folds into; its title goes into <b>. */
+  const STRIP_HTML = `
+<style>
+  :host { all: initial; }
+  button { display: flex; align-items: center; justify-content: space-between; gap: 24px; width: 100%; height: 100%; padding: 0 28px; border: 0;
+    background: #fff; color: #1d1b20; font: 14px/1.3 ${SANS}; text-align: left; cursor: pointer; }
+  span { display: flex; flex-direction: column; min-width: 0; }
+  b { font: 500 21px/1.3 ${SERIF}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  small { font: 500 12.5px/1.3 ${SANS}; color: #625d6a; }
+  i { display: flex; align-items: center; gap: 8px; font-style: normal; font-weight: 600; color: #c4006a; white-space: nowrap; }
+  button:hover i { text-decoration: underline; text-underline-offset: 3px; }
+  :focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 2px; }
+</style>
+<button type="button"><span><b></b><small>${msg("notPrinted")}</small></span>
+  <i><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M7 8V3.5h10V8M7 17H4V9.5C4 8.7 4.7 8 5.5 8h13c.8 0 1.5.7 1.5 1.5V17h-3M7 14h10v6.5H7z"/></svg>${msg("printAfterAll")}</i></button>`;
+
+  varimargo.look = { EDITOR_CSS, TOOLBAR_HTML, CONSENT_HTML, STRIP_HTML, skipHtml };
 })();

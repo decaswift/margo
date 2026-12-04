@@ -72,6 +72,15 @@ def capture(p, lang):
         page.keyboard.press("Escape")
         page.mouse.up()
 
+        # A page left out, between its neighbours. The mouse rests on nothing.
+        page.locator('.pm-pagelabel[data-page="2"] .pm-skip button').click()
+        page.wait_for_timeout(500)
+        scroll_to_page(page, 2, 210)
+        strip = page.locator(".pm-strip").bounding_box()
+        shot("skip", clip={"x": strip["x"] - 110, "y": strip["y"] - 30, "width": strip["width"] + 130, "height": 300})
+        page.locator(".pm-strip button").click()
+        page.wait_for_timeout(500)
+
         # The proof sheet in full length, with the page's canvas around it.
         page.set_viewport_size({"width": 1440, "height": 1300})
         page.wait_for_timeout(300)
