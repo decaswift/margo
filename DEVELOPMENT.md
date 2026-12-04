@@ -15,6 +15,7 @@ Structure, tools and the reasons behind decisions. How to use Varimargo is in th
 | `src/editor/paged-patches.js` | Paged.js and the corrections to it |
 | `src/editor/snapshot.js`, `styles.js` | the page's content and stylesheets |
 | `src/editor/pagination.js` | pagination |
+| `src/editor/skip.js` | pages left out of the print: button, folded strip |
 | `src/editor/overlay.js` | margins, values and page numbers on the pages, dragging |
 | `src/editor/toolbar.js` | toolbar and proof sheet |
 | `src/editor/main.js` | start |
@@ -43,6 +44,9 @@ These are classic scripts, not ES modules: web pages would have to be able to fe
 - `paged-patches.js` works around **two bugs in Paged.js 0.4.3** without changing `vendor/paged.min.js` (the classes have other names there, the editor recognises them by what their methods contain):
   - Paged.js deleted selectors such as `tr:nth-of-type(2n+1)` twice and stopped.
   - Nested `@media` in CSS nesting made Paged.js crash.
+
+- **Pages left out** are only hidden on paper, the text does not reflow. On screen the page folds to a strip, but Paged.js's sheet inside keeps its size: Paged.js watches it and would otherwise lay out the page again.
+- **Layouts happen in a container fixed to the window** (`.pm-rendering`). Paged.js measures against the window; when the container scrolled along, a layout started far down produced extra, partly empty pages (found on 2026-12-04).
 
 ## Limits
 
@@ -98,6 +102,8 @@ The test first builds the package (as for the store) and loads its unpacked cont
 - drags with Shift (pressed after the mouse button) and without, switches to “All pages alike”, drags page 3 there and checks all pages, switches back to “Each page separately” and checks that the individual values apply again;
 - couples left and right, types a value on the left and checks that the right follows, and checks that the packaged fonts are loaded and a page cannot fetch them;
 - runs in German (Chrome's language `de-DE`) and then checks in a second browser with `en-US` the English texts, the English number format and that neither a German word nor a raw key is left (picture `editor-en.png`);
+- leaves out pages, also the last one and all of them, and compares the PDF page by page;
+- lays out again while scrolled to the end and expects the same pages;
 - prints with `page.pdf()` and compares page count, format and the position of the first line.
 
 Screenshots end up in `tests/out/` (`editor.png`, `fixed.png` in the mode “All pages alike”).

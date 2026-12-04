@@ -18,6 +18,7 @@
  * @property {Record<number, Margins>} pages page number -> own margins
  * @property {{from: number, margins: Margins}|null} rest margins of page `from`
  *   and all pages after it, however many there are ("Apply from here on")
+ * @property {number[]} skipped numbers of the pages not to print
  * @property {{tb: boolean, lr: boolean}} link coupled opposite margins
  */
 (() => {
@@ -33,6 +34,7 @@
     defaults: { top: 15, right: 15, bottom: 15, left: 15 },
     pages: {},
     rest: null,
+    skipped: [],
     link: { tb: false, lr: false },
   });
   const state = initial();
@@ -70,6 +72,14 @@
   /** Couple or uncouple opposite margins ("tb" or "lr"). Moves no text. */
   function setLink(axis, on) {
     state.link = { ...state.link, [axis]: on };
+    save();
+  }
+
+  const isSkipped = (n) => state.skipped.includes(n);
+
+  /** Leave page n out of the print, or print it again. Moves no text. */
+  function setSkipped(n, on) {
+    state.skipped = on ? [...state.skipped, n] : state.skipped.filter((k) => k !== n);
     save();
   }
 
@@ -190,7 +200,7 @@
   }
 
   varimargo.settings = {
-    state, events, load, store, update, setLink, forgetEverything,
+    state, events, load, store, update, setLink, isSkipped, setSkipped, forgetEverything,
     individual, marginsOf, differs, hasOwnMargins, linked, pageSize, withMargin, fit,
     setPageMargins, commitMargins, applyFrom, resetPage, resetAllPages, pageCss,
   };

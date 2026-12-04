@@ -203,7 +203,7 @@
     "description": "Dialog before Varimargo reads a page for the first time"
   },
   "consentText": {
-    "message": "Varimargo reads the content of this page to lay it out as print pages. So that your margins are there again next time, it stores them together with the page's address. Both stay in your browser."
+    "message": "Varimargo reads the content of this page to lay it out as print pages. So that your settings are there again next time, it stores them together with the page's address. Both stay in your browser."
   },
   "consentAccept": {
     "message": "I agree"
@@ -227,5 +227,17 @@
   },
   "forgetDone": {
     "message": "Everything deleted"
+  },
+  "skipPage": {
+    "message": "Don't print page $1"
+  },
+  "notPrinted": {
+    "message": "won't be printed"
+  },
+  "printAfterAll": {
+    "message": "Print after all"
+  },
+  "statusPrinted": {
+    "message": "$1 of $2 pages"
   }
 }

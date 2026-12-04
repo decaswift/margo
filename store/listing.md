@@ -29,6 +29,7 @@ HOW IT WORKS
 3. Click "Print …" and use Chrome's own print dialog, on paper or as a PDF.
 
 WHAT ELSE IT DOES
+• Leave out pages you do not need.
 • Couple opposite margins so that they change together.
 • Apply one page's margins to all following pages.
 • Switch to one set of margins for all pages and back.
@@ -57,6 +58,7 @@ SO GEHT ES
 3. Klicke auf „Drucken …“ und nutze Chromes eigenen Druckdialog, auf Papier oder als PDF.
 
 WAS VARIMARGO NOCH KANN
+• Seiten weglassen, die du nicht brauchst.
 • Gegenüberliegende Ränder koppeln, damit sie sich gemeinsam ändern.
 • Die Ränder einer Seite für alle folgenden übernehmen.
 • Auf einen Satz Ränder für alle Seiten umschalten und wieder zurück.
